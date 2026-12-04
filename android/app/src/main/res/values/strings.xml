@@ -215,8 +215,16 @@
     <string name="settings_reminder_days">Avisarme después de</string>
     <string name="reminders_permission_denied">Sin permiso de notificaciones no podemos recordarte.</string>
     <string name="settings_data">Datos</string>
-    <string name="settings_export">Exportar respaldo</string>
-    <string name="settings_import">Importar respaldo</string>
+    <string name="settings_export">Guardar mis metas</string>
+    <string name="settings_import">Recuperar mis metas</string>
+    <string name="settings_keep_title">Tus metas, a salvo</string>
+    <string name="settings_keep_body">No necesitas crear una cuenta ni recordar contraseñas. Tus metas viven en este teléfono y así las conservas:</string>
+    <string name="settings_keep_auto">Copia automática con tu cuenta de Google</string>
+    <string name="settings_keep_auto_body">Android guarda tus metas y te las devuelve si cambias de teléfono. Gratis.</string>
+    <string name="settings_keep_save_body">Crea una copia en Google Drive, tu correo o una carpeta.</string>
+    <string name="settings_keep_restore_body">Trae tus metas desde una copia que guardaste antes.</string>
+    <string name="settings_keep_auto_dialog">Así funciona la copia automática:\n\n1. Viene con tu teléfono y no cuesta nada.\n2. Revisa que esté activada en Ajustes del teléfono › Google › Copia de seguridad.\n3. Cuando estrenes teléfono, entra con la misma cuenta de Google e instala Ahorro: tus metas vuelven solas.</string>
+    <string name="settings_keep_open_settings">Abrir ajustes del teléfono</string>
     <string name="settings_pdf_all">Reporte PDF de todas las metas</string>
     <string name="settings_pro_active">Activo. ¡Gracias por tu apoyo!</string>
     <string name="settings_pro_get">Metas ilimitadas, sin anuncios y más</string>
@@ -224,11 +232,11 @@
     <string name="settings_about_section">Información</string>
     <string name="settings_rate">Calificar la app</string>
     <string name="settings_privacy">Política de privacidad</string>
-    <string name="backup_export_ok">Respaldo guardado</string>
-    <string name="backup_export_error">No se pudo guardar el respaldo</string>
-    <string name="backup_import_ok">Respaldo importado</string>
-    <string name="backup_import_invalid">Ese archivo no es un respaldo válido de Ahorro.</string>
-    <string name="backup_import_newer">Ese respaldo es de una versión más nueva de Ahorro. Actualiza la app.</string>
+    <string name="backup_export_ok">Copia de tus metas guardada</string>
+    <string name="backup_export_error">No se pudo guardar la copia</string>
+    <string name="backup_import_ok">Tus metas volvieron desde la copia</string>
+    <string name="backup_import_invalid">Ese archivo no es una copia válida de Ahorro.</string>
+    <string name="backup_import_newer">Esa copia es de una versión más nueva de Ahorro. Actualiza la app.</string>
     <string name="backup_import_wrong_app">Ese archivo es de otra app.</string>
     <string name="backup_import_confirm_title">¿Reemplazar tus datos?</string>
     <string name="backup_import_confirm">Reemplazar</string>
@@ -241,7 +249,7 @@
     <string name="pro_feature_pdf">Reportes en PDF para compartir</string>
     <string name="pro_feature_biometric">Bloqueo con huella o rostro</string>
     <string name="pro_feature_scheduled">Depósitos programados</string>
-    <string name="pro_feature_backup">Exportar e importar respaldo</string>
+    <string name="pro_feature_backup">Guardar y recuperar copias de tus metas</string>
     <string name="pro_feature_no_ads">Sin anuncios</string>
     <string name="pro_buy">Comprar por %1$s</string>
     <string name="pro_loading_price">Cargando precio…</string>
@@ -346,9 +354,9 @@
         <item quantity="other">%1$d días sin ahorrar</item>
     </plurals>
     <plurals name="backup_import_confirm_body">
-        <item quantity="one">Se reemplazarán todas tus metas actuales por %1$d meta del respaldo.</item>
-        <item quantity="many">Se reemplazarán todas tus metas actuales por las %1$d metas del respaldo.</item>
-        <item quantity="other">Se reemplazarán todas tus metas actuales por las %1$d metas del respaldo.</item>
+        <item quantity="one">Se reemplazarán todas tus metas actuales por %1$d meta de la copia.</item>
+        <item quantity="many">Se reemplazarán todas tus metas actuales por las %1$d metas de la copia.</item>
+        <item quantity="other">Se reemplazarán todas tus metas actuales por las %1$d metas de la copia.</item>
     </plurals>
     <plurals name="wizard_more_cells">
         <item quantity="one">+%1$d más</item>

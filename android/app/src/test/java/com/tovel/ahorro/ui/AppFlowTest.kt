@@ -281,6 +281,20 @@ class AppFlowTest {
     }
 
     @Test
+    fun keepGoals_explainsAutomaticBackup_andOpensPhoneSettings_withoutPro() {
+        launch(onboardingDone = true)
+        click("open_settings")
+        click("settings_keep_auto")
+        click("settings_keep_open")
+        var intent: Intent? = null
+        compose.waitUntil(5_000) {
+            scenario!!.onActivity { intent = intent ?: shadowOf(it).nextStartedActivity }
+            intent != null
+        }
+        assertEquals(android.provider.Settings.ACTION_SETTINGS, intent!!.action)
+    }
+
+    @Test
     fun backup_requiresPro_thenOpensSystemFilePicker() {
         launch(onboardingDone = true)
         click("open_settings")

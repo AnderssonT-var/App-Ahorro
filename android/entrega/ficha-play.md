@@ -62,7 +62,7 @@ Ahorro convierte cualquier meta en una tabla de casillas. Cada vez que guardas d
 • Reportes en PDF para compartir.
 • Bloqueo con huella, rostro o PIN.
 • Depósitos programados semanales, quincenales o mensuales.
-• Exportar e importar respaldo.
+• Sin cuentas ni contraseñas: copia automática con tu cuenta de Google, y copias de tus metas para guardar y recuperar.
 • Sin anuncios.
 
 ★ TU PRIVACIDAD
@@ -135,7 +135,7 @@ Ahorro turns any savings goal into a table of boxes. Every time you put money as
 • PDF reports to share.
 • Fingerprint, face or PIN lock.
 • Weekly, biweekly or monthly scheduled deposits.
-• Export and import backups.
+• No accounts, no passwords: automatic backup with your Google account, plus copies of your goals to save and restore.
 • No ads.
 
 ★ YOUR PRIVACY

@@ -8,6 +8,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "res"
 def esc(t):
     t = t.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     t = t.replace("'", "\\'").replace('"', '\\"')
+    t = t.replace("\n", "\\n")
     return t
 
 def write(folder, idx):

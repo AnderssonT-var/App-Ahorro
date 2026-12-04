@@ -112,6 +112,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var picker by rememberSaveable { mutableStateOf(Picker.NONE) }
     var pendingImport by remember { mutableStateOf<SettingsEvent.ConfirmImport?>(null) }
+    var showAutoBackup by rememberSaveable { mutableStateOf(false) }
     val prefs = state.settings
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
@@ -159,6 +160,44 @@ fun SettingsScreen(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                item {
+                    Group(stringResource(R.string.settings_keep_title)) {
+                        Text(
+                            stringResource(R.string.settings_keep_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.muted,
+                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
+                        )
+                        SettingRow(
+                            R.drawable.ic_cloud_done,
+                            stringResource(R.string.settings_keep_auto),
+                            stringResource(R.string.settings_keep_auto_body),
+                            "settings_keep_auto",
+                        ) { showAutoBackup = true }
+                        SettingRow(
+                            R.drawable.ic_upload,
+                            stringResource(R.string.settings_export),
+                            stringResource(R.string.settings_keep_save_body),
+                            "settings_export",
+                            pro = !state.isPro,
+                        ) {
+                            if (viewModel.canBackup()) exportLauncher.launch(viewModel.backupFileName())
+                        }
+                        SettingRow(
+                            R.drawable.ic_download,
+                            stringResource(R.string.settings_import),
+                            stringResource(R.string.settings_keep_restore_body),
+                            "settings_import",
+                            pro = !state.isPro,
+                        ) {
+                            if (viewModel.canBackup()) {
+                                importLauncher.launch(
+                                    arrayOf("application/json", "text/plain", "application/octet-stream"),
+                                )
+                            }
+                        }
+                    }
+                }
                 item {
                     Group(stringResource(R.string.settings_preferences)) {
                         SettingRow(
@@ -244,28 +283,6 @@ fun SettingsScreen(
                 item {
                     Group(stringResource(R.string.settings_data)) {
                         SettingRow(
-                            R.drawable.ic_upload,
-                            stringResource(R.string.settings_export),
-                            null,
-                            "settings_export",
-                            pro = !state.isPro,
-                        ) {
-                            if (viewModel.canBackup()) exportLauncher.launch(viewModel.backupFileName())
-                        }
-                        SettingRow(
-                            R.drawable.ic_download,
-                            stringResource(R.string.settings_import),
-                            null,
-                            "settings_import",
-                            pro = !state.isPro,
-                        ) {
-                            if (viewModel.canBackup()) {
-                                importLauncher.launch(
-                                    arrayOf("application/json", "text/plain", "application/octet-stream"),
-                                )
-                            }
-                        }
-                        SettingRow(
                             R.drawable.ic_picture_as_pdf,
                             stringResource(R.string.settings_pdf_all),
                             null,
@@ -320,6 +337,27 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showAutoBackup) {
+        AlertDialog(
+            onDismissRequest = { showAutoBackup = false },
+            icon = { AppIcon(R.drawable.ic_cloud_done, contentDescription = null, tint = colors.accent) },
+            title = { Text(stringResource(R.string.settings_keep_auto)) },
+            text = { Text(stringResource(R.string.settings_keep_auto_dialog)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showAutoBackup = false
+                        runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_SETTINGS)) }
+                    },
+                    modifier = Modifier.testTag("settings_keep_open"),
+                ) { Text(stringResource(R.string.settings_keep_open_settings)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showAutoBackup = false }) { Text(stringResource(R.string.action_close)) }
+            },
+        )
     }
 
     when (picker) {
