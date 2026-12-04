@@ -1,6 +1,8 @@
-# Ahorro · app de metas de ahorro para iPhone
+# Ahorro · app de metas de ahorro para iPhone y Android
 
-App nativa para iPhone y iPad hecha con SwiftUI. Convierte una meta de ahorro en una tabla de casillas: cada vez que guardas dinero marcas una casilla y ves cómo avanza tu meta.
+Este repositorio tiene las dos versiones de Ahorro: la de **iPhone y iPad** (SwiftUI, en la raíz) y la de **Android** (Kotlin y Jetpack Compose, en [`android/`](android/)).
+
+La app nativa para iPhone y iPad está hecha con SwiftUI. Convierte una meta de ahorro en una tabla de casillas: cada vez que guardas dinero marcas una casilla y ves cómo avanza tu meta.
 
 **Demo interactiva (versión web, datos ficticios):** [anderssont-var.github.io/AnderssonT-var.github/demos/ahorro/](https://anderssont-var.github.io/AnderssonT-var.github/demos/ahorro/)
 
@@ -51,7 +53,20 @@ Ahorro/
 AhorroWidget/                  Widget de pantalla de inicio
 ```
 
-## Cómo ejecutarla
+## Android
+
+La versión para Google Play está en [`android/`](android/): Kotlin, Jetpack Compose (Material 3), Room, Hilt, WorkManager, widget con Glance, Play Billing (compra única **Ahorro Pro**) y AdMob con consentimiento. Todo queda en el teléfono, sin servidor.
+
+<p>
+  <img src="android/entrega/capturas-play/es/1-inicio.png" alt="Android: inicio con el total ahorrado y las metas" width="24%">
+  <img src="android/entrega/capturas-play/es/2-detalle.png" alt="Android: detalle de la meta con portada" width="24%">
+  <img src="android/entrega/capturas-play/es/3-casillas.png" alt="Android: casillas de la meta" width="24%">
+  <img src="android/entrega/capturas-play/es/7-widget.png" alt="Android: widget de pantalla de inicio" width="24%">
+</p>
+
+Cómo compilarla, firmarla y publicarla: [`android/README.md`](android/README.md) y [`android/entrega/COMPILAR-EN-LA-MAC.md`](android/entrega/COMPILAR-EN-LA-MAC.md).
+
+## Cómo ejecutar la versión de iPhone
 
 1. Abre `Ahorro.xcodeproj` en Xcode.
 2. En **Signing & Capabilities**, elige tu propio equipo de desarrollo (Team) en los dos targets: `Ahorro` y `AhorroWidgetExtension`.

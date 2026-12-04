@@ -8,36 +8,26 @@ En macOS, la carpeta que Finder muestra como **Documentos** es `~/Documents`.
 
 ---
 
-## 0. Subir el código a GitHub (solo la primera vez)
+## 0. Dónde está el código
 
-La sesión en la nube no tenía permiso para **crear** repositorios en tu cuenta, así que el código llegó como el archivo `ahorro-android.bundle` (todo el historial de git).
+El código de Android vive en el mismo repositorio que el de iPhone: **`AnderssonT-var/ahorro-ios`** (más adelante se renombrará a algo como `app-ahorro`), en la carpeta **`android/`**. La app de iPhone sigue en la raíz del repo, sin cambios.
 
-1. Crea el repo vacío y privado en https://github.com/new
-   - Owner: **AnderssonT-var** · Nombre: **ahorro-android** · **Private** · sin README, sin .gitignore, sin licencia.
-2. Si el repo ya tiene el código (lo subió Claude en otra sesión), salta al paso 1.
-3. Si no, sube el bundle (estando en la carpeta donde lo descargaste, normalmente Descargas):
+## 1. Traer el código a la Mac
 
-```bash
-cd ~/Downloads
-git clone ahorro-android.bundle ahorro-android-tmp
-cd ahorro-android-tmp
-git remote set-url origin https://github.com/AnderssonT-var/ahorro-android.git
-git push -u origin main
-cd .. && rm -rf ahorro-android-tmp
-```
-
-## 1. Clonar en la carpeta de Tovel
+Ya tienes ese repositorio clonado en la carpeta de Tovel. Solo actualízalo:
 
 ```bash
-mkdir -p ~/Documents/Tovel/"02 Proyectos"/"20 Ahorro Android"
-cd ~/Documents/Tovel/"02 Proyectos"/"20 Ahorro Android"
-git clone https://github.com/AnderssonT-var/ahorro-android.git código
+cd ~/Documents/Tovel/"02 Proyectos"/"12 Ahorro iOS"/código
+git pull
+ls android
 ```
+
+(Si algún día no tienes el clon: `git clone https://github.com/AnderssonT-var/ahorro-ios.git código` dentro de `02 Proyectos/12 Ahorro iOS/`.)
 
 ## 2. Abrir en Android Studio
 
 1. Instala o actualiza **Android Studio** (última versión estable) desde https://developer.android.com/studio
-2. **File → Open…** y elige `Documentos/Tovel/02 Proyectos/20 Ahorro Android/código`.
+2. **File → Open…** y elige `Documentos/Tovel/02 Proyectos/12 Ahorro iOS/código/android` (la carpeta `android`, no la raíz del repo).
 3. Si pregunta, acepta **Trust project** y deja que sincronice Gradle (la primera vez descarga varias cosas; tarda unos minutos).
 4. Si pide plataformas que faltan, acepta instalarlas: **Android SDK Platform 37.2** (para compilar) y **36** (la app apunta a Android 16).
 5. JDK: usa el que trae Android Studio (*Settings → Build → Gradle → Gradle JDK → jbr-21*).
@@ -89,10 +79,10 @@ El proyecto busca la firma en esa ruta automáticamente. Si algún día la mueve
 
 ## 4. IDs reales de AdMob (cuando los tengas, ver LISTA-PLAY-CONSOLE.md paso 5)
 
-En la carpeta del código, crea `ads.properties` (está en `.gitignore`, nunca se sube):
+En la carpeta `android/` del código, crea `ads.properties` (está en `.gitignore`, nunca se sube):
 
 ```bash
-cd ~/Documents/Tovel/"02 Proyectos"/"20 Ahorro Android"/código
+cd ~/Documents/Tovel/"02 Proyectos"/"12 Ahorro iOS"/código/android
 cat > ads.properties <<'TXT'
 ADMOB_APP_ID=ca-app-pub-XXXXXXXXXXXXXXXX~YYYYYYYYYY
 ADMOB_BANNER_ID=ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ
@@ -104,7 +94,7 @@ Sin este archivo el release usa los IDs **de prueba** de Google (Gradle lo avisa
 ## 5. Correr todas las pruebas
 
 ```bash
-cd ~/Documents/Tovel/"02 Proyectos"/"20 Ahorro Android"/código
+cd ~/Documents/Tovel/"02 Proyectos"/"12 Ahorro iOS"/código/android
 ./gradlew testDebugUnitTest ktlintCheck lintDebug
 ```
 
@@ -174,7 +164,7 @@ Si cambias el diseño, vuelve a correrlo y copia `capturas/play-es` y `capturas/
 ## 9. Generar el .aab firmado
 
 ```bash
-cd ~/Documents/Tovel/"02 Proyectos"/"20 Ahorro Android"/código
+cd ~/Documents/Tovel/"02 Proyectos"/"12 Ahorro iOS"/código/android
 ./gradlew clean bundleRelease
 jarsigner -verify -verbose:summary app/build/outputs/bundle/release/app-release.aab | tail -3
 open app/build/outputs/bundle/release/

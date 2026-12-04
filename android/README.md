@@ -1,6 +1,6 @@
 # Ahorro · Android
 
-App de metas y retos de ahorro de **Tovel** para Google Play. Convierte una meta en una tabla de casillas: cada vez que guardas dinero marcas una casilla y ves cómo avanzas. Versión Android de [ahorro-ios](https://github.com/AnderssonT-var/ahorro-ios).
+App de metas y retos de ahorro de **Tovel** para Google Play. Convierte una meta en una tabla de casillas: cada vez que guardas dinero marcas una casilla y ves cómo avanzas. Versión Android de la app de iPhone, que está en la raíz de este mismo repositorio.
 
 - 100 % sin servidor: todo queda en el teléfono, sin cuentas ni datos personales.
 - Gratis con banner discreto + **Ahorro Pro** (pago único, producto `ahorro_pro`).

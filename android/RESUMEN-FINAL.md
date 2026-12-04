@@ -12,7 +12,7 @@ La app Android completa de **Ahorro** (paquete `com.tovel.ahorro`): Kotlin + Jet
 |---|---|
 | Referencia de la app de iPhone (pantallas, textos, colores, lógica) | ✔ |
 | Entorno Android en la nube (JDK 21, SDK, Gradle) y compilación real | ✔ Los servidores de Google estaban accesibles: todo se compiló y probó de verdad |
-| Repo privado AnderssonT-var/ahorro-android en GitHub con commits por fase | ✘ **No se pudo crear**: la sesión solo tenía permiso para subir a repos existentes, no para crear nuevos. El código, con sus commits por fase, va en `ahorro-android.bundle` y el paso 0 de COMPILAR-EN-LA-MAC.md lo sube en un minuto |
+| Código en GitHub con commits por fase | ✔ Por decisión de Andersson, va en el repo de la app de iPhone `AnderssonT-var/ahorro-ios`, carpeta `android/`, con todo su historial (en vez de un repo `ahorro-android` aparte) |
 | Copia en la Mac | ✘ La Mac no estaba conectada; todo va por GitHub |
 | Stack completo con versiones fijas en `gradle/libs.versions.toml` | ✔ |
 | minSdk 26 · targetSdk 36 (lo que exige Play hoy) | ✔ compileSdk 37.2 porque AndroidX lo exige (Play no limita compileSdk) |
@@ -86,7 +86,7 @@ Las pruebas encontraron 4 errores reales que se corrigieron: la navegación perd
 - Textos: `tools/strings_data.py` (se regeneran con `tools/gen_strings.py`) · imágenes de Play: `tools/gen_play_images.py`
 
 ## Lo siguiente que debes hacer tú
-1. **[entrega/COMPILAR-EN-LA-MAC.md](entrega/COMPILAR-EN-LA-MAC.md)**: subir el bundle a GitHub (paso 0), clonar, crear la llave, correr pruebas, recorrer la app, Baseline Profile y `.aab` firmado (las capturas ya están).
+1. **[entrega/COMPILAR-EN-LA-MAC.md](entrega/COMPILAR-EN-LA-MAC.md)**: hacer `git pull` en el clon del repo (pasos 0 y 1), crear la llave, correr pruebas, recorrer la app, Baseline Profile y `.aab` firmado (las capturas ya están).
 2. **[entrega/LISTA-PLAY-CONSOLE.md](entrega/LISTA-PLAY-CONSOLE.md)**: crear la app, el producto `ahorro_pro`, los IDs de AdMob, la prueba cerrada (12 probadores, 14 días) y producción.
 3. Copiar `memoria-tovel/` a la bóveda y, al publicar, agregar Ahorro al sitio de Tovel y a El desarrollador.
 

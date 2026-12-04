@@ -13,7 +13,7 @@ Rules:
 
 Este proyecto es parte de **Tovel**, la empresa de Andersson Toapanta Vélez ("Desarrollado por A.T."). Claude no recuerda entre conversaciones: la memoria está en la Mac, en `Documentos/Tovel/`.
 
-- Carpeta de este proyecto: `Documentos/Tovel/02 Proyectos/12 Ahorro iOS/` (código en `código/`).
+- Carpeta de este proyecto: `Documentos/Tovel/02 Proyectos/12 Ahorro iOS/` (código en `código/`). Este repo también tiene la app de **Android** en `android/`: su carpeta de recursos es `Documentos/Tovel/02 Proyectos/20 Ahorro Android/`, su ficha `proyectos/ahorro-android.md` y su historial `historial/20 Ahorro Android.md`; un cambio en `android/` se anota ahí.
 - Memoria (bóveda de Obsidian): `Documentos/Tovel/03 Memoria (Obsidian)/`. Empieza por `00 Empieza aquí.md`; historial de este proyecto en `historial/12 Ahorro iOS.md`.
 
 Antes de trabajar, lee la ficha y el historial del proyecto si tienes acceso. Al terminar cualquier cambio:

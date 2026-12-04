@@ -62,3 +62,4 @@ Decisiones tomadas sin consultar, con su motivo. Fecha: 4 de diciembre de 2026.
 41. Historial y PDF muestran "Casilla N" en vez de un genérico "Casilla marcada".
 42. El widget usa los colores del tema de la meta (claro y oscuro) en vez de los del sistema, para que se parezca a la app.
 43. El logo de "Acerca de" se arma apilando las dos capas del ícono adaptativo (un layer-list hacía fallar `painterResource`).
+44. Repositorio: por pedido de Andersson, el código de Android va en el repo de la app de iPhone (`AnderssonT-var/ahorro-ios`, que luego se renombrará), en la carpeta `android/`, con su historial (git subtree). La app de iPhone se queda en la raíz para no romper el proyecto de Xcode ni el clon de la Mac. Ojo: ese repo es **público**; no hay llaves ni IDs reales en el código (firma y `ads.properties` viven fuera de git).
