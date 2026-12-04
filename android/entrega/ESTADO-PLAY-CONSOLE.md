@@ -6,30 +6,24 @@ Lo que ya está hecho y lo que falta para pasar de prueba interna a producción.
 
 | Dónde | Qué |
 |---|---|
-| Play Console (cuenta TOVEL) | App **Ahorro: reto de ahorro y metas**, `com.tovel.ahorro`, gratis, idioma es-419 |
+| Play Console (cuenta TOVEL) | App **Ahorro: reto de ahorro y metas**, `com.tovel.ahorro`, gratis, idioma es-419. El panel ya no muestra tareas de configuración pendientes |
 | Prueba interna | Versión **1 (1.0.0)** activa, lista «Testers de Ahorro». Enlace para instalar: https://play.google.com/apps/internaltest/4700415293873271774 |
-| Ficha de la tienda | Textos en español (es-419) e inglés (en-US) · categoría Finanzas · correo de contacto |
-| Contenido de la app | Política de privacidad, anuncios, clasificación (PEGI 3 / ESRB Todos), ID de publicidad, gubernamental, funciones financieras, salud, estado de comerciante |
-| Seguridad de los datos | Respondida y **guardada como borrador** (se envía cuando esté «Público objetivo») |
+| Ficha de la tienda | Textos, ícono, gráfico destacado y 8 capturas en español (es-419) y en inglés (en-US) · ícono y gráfico etiquetados como hechos con IA · categoría Finanzas · correo de contacto |
+| Contenido de la app | Todas las declaraciones completas: privacidad, anuncios, detalles de acceso (con códigos promocionales para revisores), clasificación (PEGI 3 / ESRB Todos), público objetivo (16-17 y 18+), seguridad de los datos, ID de publicidad, gubernamental, funciones financieras, salud, estado de comerciante |
+| Pagos en Play | Perfil de comerciante «Tovel» (vende software, resumen de tarjeta «TOVEL») |
+| Ahorro Pro | Producto `ahorro_pro`, opción de compra `compra-unica`, **US$ 2,99** con precios locales, activo |
+| Códigos promocionales | 5 códigos de Pro (uso único, del 5 dic 2026 al 3 dic 2027). Lista en la carpeta de llaves: `codigos-promocionales-ahorro-pro.md`. Dos están en Detalles de acceso para los revisores |
 | Firebase | Proyecto `ahorro-tovel`: acceso anónimo, Firestore (nam5) y reglas publicadas |
-| AdMob | Cuenta (país de pago Ecuador), app «Ahorro», bloque «Banner inferior», mensaje GDPR publicado |
-| Llaves | `Documentos/Tovel/01 Gestión Tovel/Llaves y firmas/ahorro-android/`: `ahorro-release.jks`, `firma.properties`, `firebase.properties`, `ads.properties` |
+| AdMob | Cuenta (Ecuador) con perfil de pagos, app «Ahorro», bloque «Banner inferior», mensaje GDPR publicado |
+| Llaves | `Documentos/Tovel/01 Gestión Tovel/Llaves y firmas/ahorro-android/`: `ahorro-release.jks`, `firma.properties`, `firebase.properties`, `ads.properties`, `codigos-promocionales-ahorro-pro.md` |
 | Archivos subidos | `Documentos/Tovel/02 Proyectos/20 Ahorro Android/versiones/`: `.aab` e imágenes de la ficha |
 
-## Lo que falta (en este orden)
+## Lo que falta
 
-1. **Imágenes de la ficha**: Play Console › Crecimiento › Fichas de Play Store › Ficha predeterminada.
-   - Ícono: `versiones/ficha-play/icono-512.png`
-   - Gráfico destacado: `versiones/ficha-play/grafico-destacado-1024x500.png`
-   - Capturas de teléfono: las 8 de `versiones/ficha-play/es/` en español y las 8 de `versiones/ficha-play/en/` en inglés (cambia el idioma arriba).
-2. **Perfil de pagos de Google (comerciante)**: Play Console › Configuración › Perfil de pagos. Pide tus datos fiscales y bancarios. Sin esto no se puede crear Ahorro Pro.
-3. **Producto `ahorro_pro`**: Monetizar › Productos únicos › Crear: ID `ahorro_pro`, nombre «Ahorro Pro», US$ 2,99, activar. (Claude puede hacerlo cuando exista el perfil de pagos.)
-4. **Código promocional para revisores**: Monetizar › Códigos promocionales › uno para `ahorro_pro`.
-5. **Detalles de acceso**: Contenido de la app › «Sí» › Agrega detalles. Nombre: `No login - Pro and shared goals`. En «Cualquier otra información» pega el texto de abajo con el código promocional y marca la casilla de acceso completo.
+1. **Prueba cerrada** (requisito de Google para cuentas personales): 12 testers aceptan la invitación y la prueba corre 14 días seguidos. Hacen falta los 12 correos de Gmail. Con ellos se crea la lista, se publica 1 (1.0.0) en prueba cerrada y, al publicarla, Google revisa la app por primera vez.
+2. **Pedir acceso a producción** al terminar los 14 días (Panel › Solicitar acceso a producción).
+3. **AdMob**: cuando la app esté en la tienda, vincúlala (AdMob › Apps › Ahorro › Vincular a la tienda) y publica `app-ads.txt` en el sitio de Tovel. AdMob pedirá la cuenta bancaria para pagarte cuando llegues al umbral de pago.
+4. **Opcional**: inscribirte en el programa de cargos del servicio del 15 % (Play Console te lo ofrece en Notificaciones).
+5. **Al publicar**: agregar Ahorro al sitio de Tovel y a El desarrollador.
 
-   > No account or login exists; all core features are free. Ahorro Pro (one-time in-app product ahorro_pro) unlocks unlimited goals, widget, PDF, lock, scheduled deposits and creating shared goals. To unlock Pro, redeem promo code XXXX in Google Play. Shared goals: a Pro user creates one and gets a 6-character invite code; another phone taps Join and types it (joining is free). App lock is off by default.
-6. **Público objetivo**: 18 años o más, no atrae a niños. Luego **envía Seguridad de los datos** (ya está el borrador).
-7. **AdMob › Pagos**: completa tu perfil de pagos (AdMob no revisa la app sin eso). Cuando la app esté en la tienda, vincúlala en AdMob › Apps › Ahorro › Configuración de la app.
-8. **Prueba cerrada**: cuenta personal → 12 testers durante 14 días seguidos antes de pedir producción.
-
-> Las fichas de la app nueva se ven con el nombre temporal «com.tovel.ahorro (unreviewed)» hasta que Google la revise.
+> Mientras Google no revise la app, los testers la ven con el nombre temporal «com.tovel.ahorro (unreviewed)».
