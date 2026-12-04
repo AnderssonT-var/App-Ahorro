@@ -20,8 +20,11 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -69,7 +72,6 @@ import com.tovel.ahorro.ui.components.EmptyState
 import com.tovel.ahorro.ui.components.GoalBadge
 import com.tovel.ahorro.ui.components.GoalProgressBar
 import com.tovel.ahorro.ui.components.SectionLabel
-import com.tovel.ahorro.ui.components.contentWidth
 import com.tovel.ahorro.ui.components.rememberCoverBitmap
 import com.tovel.ahorro.ui.theme.GoalPalette
 import com.tovel.ahorro.ui.theme.LocalAhorroColors
@@ -127,13 +129,16 @@ fun HomeScreen(
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().contentWidth().testTag("home_list"),
+            // Una columna en teléfonos; dos o más en tablets.
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(minSize = 340.dp),
+                modifier = Modifier.fillMaxSize().widthIn(max = 1100.dp).testTag("home_list"),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 96.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!state.loading && state.active.isEmpty()) {
-                    item {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
                         EmptyState(
                             icon = R.drawable.ic_savings,
                             title = stringResource(R.string.home_empty_title),
@@ -145,17 +150,21 @@ fun HomeScreen(
                         }
                     }
                 } else if (state.active.isNotEmpty()) {
-                    item { TotalCard(state) }
-                    item { SectionLabel(stringResource(R.string.home_your_goals), Modifier.padding(top = 8.dp, start = 4.dp)) }
+                    item(span = { GridItemSpan(maxLineSpan) }) { TotalCard(state) }
+                    item(span = {
+                        GridItemSpan(maxLineSpan)
+                    }) { SectionLabel(stringResource(R.string.home_your_goals), Modifier.padding(top = 8.dp, start = 4.dp)) }
                     items(state.active, key = { it.id }) { goal ->
                         GoalCard(goal, state.currency, onClick = { onOpenGoal(goal.id) }, modifier = Modifier.animateItem())
                     }
                     if (!state.canCreate) {
-                        item { FreeLimitHint(onClick = { onOpenPro(ProFeature.UNLIMITED_GOALS.name) }) }
+                        item(span = {
+                            GridItemSpan(maxLineSpan)
+                        }) { FreeLimitHint(onClick = { onOpenPro(ProFeature.UNLIMITED_GOALS.name) }) }
                     }
                 }
                 if (state.archived.isNotEmpty()) {
-                    item {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
                         TextButton(onClick = {
                             showArchived = !showArchived
                         }, modifier = Modifier.heightIn(min = 48.dp).testTag("toggle_archived")) {

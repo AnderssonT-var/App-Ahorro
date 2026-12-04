@@ -4,7 +4,7 @@ Pasos en orden. Cada bloque de código se copia y pega tal cual en la Terminal.
 En macOS, la carpeta que Finder muestra como **Documentos** es `~/Documents`.
 
 > Qué ya se hizo en la nube: el proyecto compila, pasan las 94 pruebas (unitarias, Room, migración, PDF y flujos de interfaz Compose con Robolectric), lint y ktlint están limpios y el release con R8 se armó (APK de 7 MB, AAB de 12,7 MB, sin firmar).
-> Qué falta y solo puede hacerse en la Mac: firmar, recorrer la app en un emulador o teléfono real, generar el Baseline Profile y sacar las capturas.
+> Qué falta y solo puede hacerse en la Mac: firmar, recorrer la app en un emulador o teléfono real y generar el Baseline Profile. Las capturas ya están en `entrega/capturas-play/`.
 
 ---
 
@@ -158,29 +158,18 @@ Crea `app/src/release/generated/baselineProfiles/baseline-prof.txt`. Súbelo a g
 git add app/src/release/generated && git commit -m "Baseline Profile generado" && git push
 ```
 
-## 8. Capturas: 8 por idioma
+## 8. Capturas: ya están hechas
 
-Usa el emulador **Pixel 9 (API 36)**, tema claro, con metas de ejemplo que se vean bien (por ejemplo "Viaje a la playa" con el reto de 52 semanas al 62 %, "Moto" con patrón variado y "Fondo de emergencia" con fecha límite). Con Pro activo para que no salga el banner de prueba (en debug puedes comprar con una cuenta de prueba de licencias, ver LISTA-PLAY-CONSOLE.md paso 4).
+Las 8 capturas de cada idioma para Play ya están en `entrega/capturas-play/es/` y `entrega/capturas-play/en/` (1233 × 2466 px, proporción 2:1, sirven tal cual). Orden: 1 inicio, 2 detalle con portada, 3 casillas, 4 gráfico y calendario, 5 ritmo y simulador, 6 plantillas, 7 widget, 8 Ahorro Pro.
 
-Las 8 capturas, en este orden:
-1. Inicio con el total ahorrado y 3 metas.
-2. Detalle con portada, progreso e hitos.
-3. Casillas de la meta (algunas marcadas).
-4. Gráfico de avance y calendario con racha.
-5. Ritmo semanal y simulador.
-6. Asistente: elegir plantilla.
-7. Widget en la pantalla de inicio.
-8. Pantalla Ahorro Pro (o Ajustes en modo oscuro).
-
-Saca cada una con el botón de cámara del emulador o con:
+Se generan solas desde las pruebas (Roborazzi, sin emulador), junto con todas las demás pantallas (oscuro, inglés, tablet, letra al 200 %, widget y PDF):
 
 ```bash
-mkdir -p ~/Desktop/capturas-ahorro/es
-adb exec-out screencap -p > ~/Desktop/capturas-ahorro/es/01-inicio.png
+./gradlew :app:testDebugUnitTest --tests '*ScreenshotTour*' -Pcapturas
+open capturas
 ```
 
-Luego cambia el idioma de la app a English (Ajustes → Idioma) y repite en `~/Desktop/capturas-ahorro/en/`.
-Requisitos de Play: PNG o JPG, entre 320 y 3840 px por lado, proporción hasta 2:1 (las del Pixel 9 sirven tal cual).
+Si cambias el diseño, vuelve a correrlo y copia `capturas/play-es` y `capturas/play-en` a `entrega/capturas-play/`. Aun así, recorre la app en un teléfono real antes de publicar (paso 6).
 
 ## 9. Generar el .aab firmado
 

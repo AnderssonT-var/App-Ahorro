@@ -62,10 +62,25 @@ object MoneyFormatter {
         return format.format(BigDecimal.valueOf(cents, 2))
     }
 
-    /** Formato compacto para gráficos y el widget ("$1.2K"). */
+    /**
+     * Monto sin ",00" cuando es entero ("$5", "$12.50"): para casillas y botones,
+     * donde el espacio es poco.
+     */
+    fun formatCompact(cents: Long, currency: AppCurrency, locale: Locale = Locale.getDefault()): String {
+        val format = NumberFormat.getCurrencyInstance(locale).apply {
+            this.currency = Currency.getInstance(currency.code)
+            val digits = if (cents % 100 == 0L) 0 else currency.fractionDigits
+            minimumFractionDigits = digits
+            maximumFractionDigits = digits
+            roundingMode = RoundingMode.HALF_UP
+        }
+        return format.format(BigDecimal.valueOf(cents, 2))
+    }
+
+    /** Formato corto para casillas, gráficos y el widget ("$1.2K" a partir de 10 000). */
     fun formatShort(cents: Long, currency: AppCurrency, locale: Locale = Locale.getDefault()): String {
         val units = BigDecimal.valueOf(cents, 2)
-        if (units.abs() < BigDecimal(10_000)) return format(cents, currency, locale)
+        if (units.abs() < BigDecimal(10_000)) return formatCompact(cents, currency, locale)
         val symbol = Currency.getInstance(currency.code).getSymbol(locale)
         val (value, suffix) = when {
             units.abs() >= BigDecimal(1_000_000_000) -> units.divide(BigDecimal(1_000_000_000)) to "B"

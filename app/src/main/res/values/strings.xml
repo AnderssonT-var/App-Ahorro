@@ -141,6 +141,7 @@
     <string name="schedule_hint">Ahorro lo registra solo cuando llega cada fecha. No mueve dinero real.</string>
     <string name="schedule_delete">Eliminar depósito programado</string>
     <string name="deposit_type_cell">Casilla marcada</string>
+    <string name="deposit_cell_n">Casilla %1$d</string>
     <string name="deposit_type_manual">Depósito manual</string>
     <string name="deposit_type_quick">Depósito rápido</string>
     <string name="deposit_type_scheduled">Depósito programado</string>

@@ -116,6 +116,9 @@ android {
             all {
                 it.maxHeapSize = "2g"
                 it.systemProperty("robolectric.logging.enabled", "false")
+                // Las capturas de pantalla (ScreenshotTour) solo se generan si se pide: -Pcapturas
+                it.systemProperty("ahorro.capturas", project.hasProperty("capturas").toString())
+                it.systemProperty("ahorro.capturas.dir", rootProject.file("capturas").absolutePath)
             }
         }
     }
@@ -199,6 +202,8 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.roborazzi)
+    testImplementation(libs.roborazzi.compose)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.junit)

@@ -51,7 +51,9 @@ class MoneyTest {
         val text = MoneyFormatter.format(MAX_AMOUNT_CENTS, usd, Locale.US)
         assertEquals("$100,000,000,000.00", text)
         assertEquals("$12.3K", MoneyFormatter.formatShort(1_234_567, usd, Locale.US))
-        assertEquals("$999.00", MoneyFormatter.formatShort(99_900, usd, Locale.US))
+        assertEquals("$999", MoneyFormatter.formatShort(99_900, usd, Locale.US))
+        assertEquals("$12.50", MoneyFormatter.formatCompact(1_250, usd, Locale.US))
+        assertEquals("$5", MoneyFormatter.formatCompact(500, usd, Locale.US))
     }
 
     @Test

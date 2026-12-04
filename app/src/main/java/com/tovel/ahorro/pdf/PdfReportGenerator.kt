@@ -207,6 +207,7 @@ class PdfReportGenerator(
                 y += 14f
                 return
             }
+            val cellNumber = goal.cells.mapIndexed { i, cell -> cell.id to i + 1 }.toMap()
             drawTableHeader()
             for (deposit in goal.deposits) {
                 ensure(16f)
@@ -216,7 +217,8 @@ class PdfReportGenerator(
                 }
                 c.drawText(deposit.date.format(dateFormat), margin, y, bodyPaint)
                 val type = when (deposit.type) {
-                    DepositType.CELL -> context.getString(R.string.deposit_type_cell)
+                    DepositType.CELL -> cellNumber[deposit.cellId]?.let { context.getString(R.string.deposit_cell_n, it) }
+                        ?: context.getString(R.string.deposit_type_cell)
                     DepositType.MANUAL -> context.getString(R.string.deposit_type_manual)
                     DepositType.QUICK -> context.getString(R.string.deposit_type_quick)
                     DepositType.SCHEDULED -> context.getString(R.string.deposit_type_scheduled)

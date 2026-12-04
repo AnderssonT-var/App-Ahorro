@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -117,20 +119,25 @@ fun ProgressSection(goal: Goal, currency: AppCurrency) {
             label = stringResource(R.string.a11y_progress, goal.percent),
         )
         Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth()) {
-            Stat(stringResource(R.string.detail_saved), MoneyFormatter.format(goal.savedCents, currency), Modifier.weight(1f), "stat_saved")
-            Stat(
-                stringResource(R.string.detail_remaining),
-                MoneyFormatter.format(goal.remainingCents, currency),
-                Modifier.weight(1f),
-                "stat_remaining",
-            )
-            Stat(
-                stringResource(R.string.detail_target),
-                MoneyFormatter.format(goal.targetCents, currency),
-                Modifier.weight(1f),
-                "stat_target",
-            )
+        val large = LocalDensity.current.fontScale >= LARGE_FONT
+        val stats = listOf(
+            Triple(R.string.detail_saved, goal.savedCents, "stat_saved"),
+            Triple(R.string.detail_remaining, goal.remainingCents, "stat_remaining"),
+            Triple(R.string.detail_target, goal.targetCents, "stat_target"),
+        )
+        if (large) {
+            // Letra grande: una estadística por línea para que nada se parta ni se pise.
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                stats.forEach { (label, cents, tag) ->
+                    Stat(stringResource(label), MoneyFormatter.format(cents, currency), Modifier.fillMaxWidth(), tag)
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth()) {
+                stats.forEach { (label, cents, tag) ->
+                    Stat(stringResource(label), MoneyFormatter.format(cents, currency), Modifier.weight(1f), tag)
+                }
+            }
         }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -171,16 +178,19 @@ fun QuickDepositSection(currency: AppCurrency, onQuick: (Long) -> Unit, onManual
     AhorroCard {
         SectionLabel(stringResource(R.string.detail_quick_deposit))
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            currency.quickDepositsCents.forEachIndexed { index, cents ->
-                val formatted = MoneyFormatter.format(cents, currency)
-                FilledTonalButton(
-                    onClick = { onQuick(cents) },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("quick_$index"),
-                ) {
-                    // Con letra grande el monto pasa a dos líneas en lugar de cortarse.
-                    Text("+$formatted", textAlign = TextAlign.Center)
-                }
+        val large = LocalDensity.current.fontScale >= LARGE_FONT
+        val quickButton: @Composable (Int, Long, Modifier) -> Unit = { index, cents, modifier ->
+            FilledTonalButton(onClick = { onQuick(cents) }, modifier = modifier.heightIn(min = 48.dp).testTag("quick_$index")) {
+                Text("+" + MoneyFormatter.formatCompact(cents, currency), textAlign = TextAlign.Center, softWrap = false)
+            }
+        }
+        if (large) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                currency.quickDepositsCents.forEachIndexed { index, cents -> quickButton(index, cents, Modifier.fillMaxWidth()) }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                currency.quickDepositsCents.forEachIndexed { index, cents -> quickButton(index, cents, Modifier.weight(1f)) }
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -281,6 +291,9 @@ fun CellsSection(goal: Goal, currency: AppCurrency, onToggle: (Cell) -> Unit) {
 
 private const val COLLAPSED_CELLS = 40
 
+/** A partir de esta escala de letra los grupos horizontales pasan a una columna. */
+private const val LARGE_FONT = 1.5f
+
 /** Gráfico de avance: ahorro acumulado por fecha frente a la meta. */
 @Composable
 fun ChartSection(goal: Goal, currency: AppCurrency, today: LocalDate) {
@@ -371,7 +384,7 @@ fun CalendarSection(goal: Goal, streak: StreakInfo, today: LocalDate) {
             }
             IconButton(onClick = {
                 monthIndex--
-            }) { AppIcon(R.drawable.ic_arrow_back, contentDescription = stringResource(R.string.a11y_prev_month)) }
+            }) { AppIcon(R.drawable.ic_chevron_left, contentDescription = stringResource(R.string.a11y_prev_month)) }
             IconButton(onClick = { monthIndex++ }, enabled = month < YearMonth.from(today)) {
                 AppIcon(
                     R.drawable.ic_chevron_right,
@@ -407,7 +420,7 @@ fun CalendarSection(goal: Goal, streak: StreakInfo, today: LocalDate) {
             Row(Modifier.fillMaxWidth()) {
                 for (c in 0 until 7) {
                     val dayNumber = r * 7 + c - offset + 1
-                    Box(Modifier.weight(1f).aspectRatio(1f).padding(2.dp), contentAlignment = Alignment.Center) {
+                    Box(Modifier.weight(1f).heightIn(min = 44.dp).padding(2.dp), contentAlignment = Alignment.Center) {
                         if (dayNumber in 1..month.lengthOfMonth()) {
                             val date = month.atDay(dayNumber)
                             val saved = date in days
@@ -415,7 +428,7 @@ fun CalendarSection(goal: Goal, streak: StreakInfo, today: LocalDate) {
                             val dateText = formatDate(date)
                             val stateText = stringResource(if (saved) R.string.a11y_day_saved else R.string.a11y_day_not_saved)
                             Box(
-                                Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape)
+                                Modifier.sizeIn(minWidth = 38.dp, minHeight = 38.dp).clip(CircleShape)
                                     .background(if (saved) palette.deep else Color.Transparent)
                                     .border(
                                         if (isToday) 2.dp else 0.dp,
@@ -642,6 +655,7 @@ private fun depositIcon(t: DepositType) = when (t) {
 @Composable
 fun DepositsSection(goal: Goal, currency: AppCurrency, onSelect: (Deposit) -> Unit) {
     val colors = LocalAhorroColors.current
+    val cellNumber = remember(goal.cells) { goal.cells.mapIndexed { i, c -> c.id to i + 1 }.toMap() }
     var showAll by rememberSaveable { mutableStateOf(false) }
     val list = if (showAll) goal.deposits else goal.deposits.take(10)
     AhorroCard(Modifier.testTag("deposits_section")) {
@@ -662,7 +676,9 @@ fun DepositsSection(goal: Goal, currency: AppCurrency, onSelect: (Deposit) -> Un
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        deposit.note ?: stringResource(depositTypeRes(deposit.type)),
+                        deposit.note
+                            ?: deposit.cellId?.let { cellNumber[it] }?.let { stringResource(R.string.deposit_cell_n, it) }
+                            ?: stringResource(depositTypeRes(deposit.type)),
                         style = MaterialTheme.typography.bodyLarge,
                         color = colors.text,
                         maxLines = 1,

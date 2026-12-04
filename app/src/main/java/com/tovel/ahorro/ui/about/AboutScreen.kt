@@ -62,11 +62,19 @@ fun AboutScreen(onBack: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Image(
-                    painterResource(R.drawable.about_logo),
-                    contentDescription = null,
-                    modifier = Modifier.size(96.dp).clip(RoundedCornerShape(24.dp)),
-                )
+                // Ícono de la app: fondo y dibujo del ícono adaptativo, uno sobre otro.
+                Box(Modifier.size(96.dp).clip(RoundedCornerShape(24.dp))) {
+                    Image(
+                        painterResource(R.drawable.ic_launcher_background),
+                        contentDescription = null,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                    Image(
+                        painterResource(R.drawable.ic_launcher_foreground),
+                        contentDescription = null,
+                        modifier = Modifier.matchParentSize(),
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, color = colors.text)
                 Text(

@@ -7,7 +7,7 @@ Los límites se verificaron con `tools/check_listing.py` (título ≤ 30, descri
 - Categoría: **Finanzas** · Etiquetas sugeridas: Presupuesto, Ahorro, Finanzas personales
 - Correo de contacto: anderssontoapanta@gmail.com
 - Ícono: `entrega/imagenes/icono-512.png` · Gráfico destacado: `entrega/imagenes/grafico-destacado-1024x500.png`
-- Capturas: 8 por idioma (ver COMPILAR-EN-LA-MAC.md, paso 7)
+- Capturas: 8 por idioma, listas en `entrega/capturas-play/es/` y `entrega/capturas-play/en/`
 
 ---
 

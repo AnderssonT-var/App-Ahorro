@@ -146,6 +146,7 @@ S = [
 ("schedule_hint", "Ahorro lo registra solo cuando llega cada fecha. No mueve dinero real.", "Ahorro records it automatically on each date. It doesn’t move real money."),
 ("schedule_delete", "Eliminar depósito programado", "Delete scheduled deposit"),
 ("deposit_type_cell", "Casilla marcada", "Box ticked"),
+("deposit_cell_n", "Casilla %1$d", "Box %1$d"),
 ("deposit_type_manual", "Depósito manual", "Manual deposit"),
 ("deposit_type_quick", "Depósito rápido", "Quick deposit"),
 ("deposit_type_scheduled", "Depósito programado", "Scheduled deposit"),

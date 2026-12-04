@@ -17,7 +17,7 @@ Fuente: https://support.google.com/googleplay/android-developer/answer/14151465
 
 ## 2. Ficha y contenido de la app
 1. **Presencia en la tienda → Ficha principal**: copia todo de `entrega/ficha-play.md` (español). Luego **Administrar traducciones → Agregar idioma → Inglés (Estados Unidos)** y copia la parte en inglés.
-2. Sube `entrega/imagenes/icono-512.png`, `entrega/imagenes/grafico-destacado-1024x500.png` y las 8 capturas de cada idioma.
+2. Sube `entrega/imagenes/icono-512.png`, `entrega/imagenes/grafico-destacado-1024x500.png` y las 8 capturas de cada idioma (`entrega/capturas-play/es/` para español y `entrega/capturas-play/en/` para inglés).
 3. **Configuración de la tienda**: categoría **Finanzas**, correo `anderssontoapanta@gmail.com`, sitio web `https://anderssont-var.github.io/AnderssonT-var.github/`.
 4. **Contenido de la app** (menú Política y programas): responde cada sección con `entrega/seguridad-y-clasificacion.md`:
    - Política de privacidad: `https://anderssont-var.github.io/AnderssonT-var.github/privacidad-ahorro.html`

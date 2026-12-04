@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
@@ -25,7 +27,9 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.updateAll
 import androidx.glance.background
+import androidx.glance.color.ColorProvider as DayNightColorProvider
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
 import androidx.glance.layout.Row
 import androidx.glance.layout.Spacer
@@ -39,6 +43,7 @@ import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import com.tovel.ahorro.MainActivity
 import com.tovel.ahorro.R
@@ -51,6 +56,7 @@ import com.tovel.ahorro.domain.AppCurrency
 import com.tovel.ahorro.domain.GoalSummary
 import com.tovel.ahorro.domain.MoneyFormatter
 import com.tovel.ahorro.ui.components.iconRes
+import com.tovel.ahorro.ui.theme.GoalPalette
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
@@ -93,47 +99,53 @@ class AhorroWidget : GlanceAppWidget() {
     }
 }
 
+/** Colores del widget: la misma paleta de la app, con día y noche. */
+private object WidgetColors {
+    val background = DayNightColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF1B1B1A))
+    val text = DayNightColorProvider(day = Color(0xFF1B1C1D), night = Color(0xFFEDEDEA))
+    val muted = DayNightColorProvider(day = Color(0xFF63666A), night = Color(0xFFA3A29A))
+    val track = DayNightColorProvider(day = Color(0xFFECEFF2), night = Color(0xFF2E2E2C))
+    val accent = DayNightColorProvider(day = Color(0xFF4D6246), night = Color(0xFF9CA890))
+    val onAccent = DayNightColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF14180F))
+}
+
 @Composable
 private fun WidgetContent(state: WidgetState) {
     val context = LocalContext.current
     val goal = state.goal
     Column(
-        modifier = GlanceModifier.fillMaxSize().background(GlanceTheme.colors.widgetBackground).cornerRadius(20.dp).padding(14.dp)
+        modifier = GlanceModifier.fillMaxSize().background(WidgetColors.background).cornerRadius(24.dp).padding(16.dp)
             .clickable(actionStartActivity<MainActivity>()),
         verticalAlignment = Alignment.Vertical.CenterVertically,
     ) {
         when {
-            !state.isPro -> {
-                Text(
-                    context.getString(R.string.app_name),
-                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp),
-                )
-                Spacer(GlanceModifier.height(6.dp))
-                Text(
-                    context.getString(R.string.widget_pro_only),
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
-                )
-            }
-            goal == null -> {
-                Text(
-                    context.getString(R.string.app_name),
-                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp),
-                )
-                Spacer(GlanceModifier.height(6.dp))
-                Text(
-                    context.getString(R.string.widget_empty),
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
-                )
-            }
+            !state.isPro -> Message(context.getString(R.string.app_name), context.getString(R.string.widget_pro_only))
+            goal == null -> Message(context.getString(R.string.app_name), context.getString(R.string.widget_empty))
             else -> {
+                val palette = GoalPalette.of(goal.theme)
+                val themeColor = DayNightColorProvider(day = palette.tint, night = palette.tintDark)
+                val themeDeep = DayNightColorProvider(day = palette.deep, night = palette.tintDark)
+                val onThemeDeep = DayNightColorProvider(day = Color.White, night = Color(0xFF14180F))
                 Row(verticalAlignment = Alignment.Vertical.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
-                    Image(ImageProvider(iconRes(goal.icon)), contentDescription = null, modifier = GlanceModifier.size(20.dp))
-                    Spacer(GlanceModifier.width(8.dp))
+                    Box(
+                        modifier = GlanceModifier.size(30.dp).background(themeDeep).cornerRadius(15.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Image(
+                            ImageProvider(iconRes(goal.icon)),
+                            contentDescription = null,
+                            modifier = GlanceModifier.size(17.dp),
+                            colorFilter = ColorFilter.tint(onThemeDeep),
+                        )
+                    }
+                    Spacer(GlanceModifier.width(10.dp))
                     Text(
                         goal.name,
                         maxLines = 1,
-                        style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp),
+                        modifier = GlanceModifier.defaultWeight(),
+                        style = TextStyle(color = WidgetColors.text, fontWeight = FontWeight.Bold, fontSize = 15.sp),
                     )
+                    Text("${goal.percent}%", style = TextStyle(color = themeColor, fontWeight = FontWeight.Bold, fontSize = 18.sp))
                 }
                 Spacer(GlanceModifier.height(8.dp))
                 Text(
@@ -142,23 +154,29 @@ private fun WidgetContent(state: WidgetState) {
                         MoneyFormatter.formatShort(goal.savedCents, state.currency),
                         MoneyFormatter.formatShort(goal.targetCents, state.currency),
                     ),
-                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
+                    style = TextStyle(color = WidgetColors.muted, fontSize = 13.sp),
                 )
                 Spacer(GlanceModifier.height(6.dp))
                 LinearProgressIndicator(
                     progress = goal.progress,
-                    modifier = GlanceModifier.fillMaxWidth().height(8.dp),
-                    color = GlanceTheme.colors.primary,
-                    backgroundColor = GlanceTheme.colors.secondaryContainer,
+                    modifier = GlanceModifier.fillMaxWidth().height(8.dp).cornerRadius(4.dp),
+                    color = themeColor,
+                    backgroundColor = WidgetColors.track,
                 )
-                Spacer(GlanceModifier.height(10.dp))
+                Spacer(GlanceModifier.height(12.dp))
                 val next = goal.nextCellCents
                 if (next != null && !goal.isCompleted) {
-                    val label = context.getString(R.string.widget_mark_next, MoneyFormatter.format(next, state.currency))
+                    val label = context.getString(R.string.widget_mark_next, MoneyFormatter.formatCompact(next, state.currency))
                     Text(
                         text = label,
-                        style = TextStyle(color = GlanceTheme.colors.onPrimary, fontWeight = FontWeight.Medium, fontSize = 13.sp),
-                        modifier = GlanceModifier.fillMaxWidth().background(GlanceTheme.colors.primary).cornerRadius(14.dp)
+                        maxLines = 1,
+                        style = TextStyle(
+                            color = onThemeDeep,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            textAlign = TextAlign.Center,
+                        ),
+                        modifier = GlanceModifier.fillMaxWidth().background(themeDeep).cornerRadius(18.dp)
                             .padding(horizontal = 12.dp, vertical = 10.dp)
                             .semantics { contentDescription = label }
                             .clickable(actionRunCallback<MarkNextCellAction>(actionParametersOf(MarkNextCellAction.GOAL_ID to goal.id))),
@@ -166,12 +184,19 @@ private fun WidgetContent(state: WidgetState) {
                 } else {
                     Text(
                         context.getString(R.string.goal_completed),
-                        style = TextStyle(color = GlanceTheme.colors.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                        style = TextStyle(color = themeColor, fontWeight = FontWeight.Bold, fontSize = 14.sp),
                     )
                 }
             }
         }
     }
+}
+
+@Composable
+private fun Message(title: String, body: String) {
+    Text(title, style = TextStyle(color = WidgetColors.accent, fontWeight = FontWeight.Bold, fontSize = 16.sp))
+    Spacer(GlanceModifier.height(6.dp))
+    Text(body, style = TextStyle(color = WidgetColors.muted, fontSize = 13.sp))
 }
 
 class MarkNextCellAction : ActionCallback {

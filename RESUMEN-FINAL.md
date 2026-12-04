@@ -57,7 +57,7 @@ La app Android completa de **Ahorro** (paquete `com.tovel.ahorro`): Kotlin + Jet
 Las pruebas encontraron 4 errores reales que se corrigieron: la navegación perdía el asistente al terminar la bienvenida, los avisos con "Deshacer" se cancelaban solos, la hoja de depósito se cerraba sin animación y los diálogos con campos de texto entraban en un ciclo de medida.
 
 ### 7. Diseño
-✔ Paleta y 6 temas de la app de iPhone, animaciones de 150–300 ms, Material Symbols, ícono adaptativo con monocromático, SplashScreen API, tablets con contenido centrado. ✘ La revisión visual en pantalla real queda para la Mac (no hay emulador en la nube).
+✔ Paleta y 6 temas de la app de iPhone, animaciones de 150–300 ms, Material Symbols, ícono adaptativo con monocromático, SplashScreen API, tablets con contenido centrado. ✔ Revisión visual de las 68 capturas (teléfono, tablet, oscuro, inglés, letra al 200 %): se corrigieron montos con ",00" que se partían, flechas del calendario, "Casilla N" en el historial y el PDF, el hito que no oscurecía la barra, la letra grande, los colores del widget y el diseño en tablet (dos columnas). ✘ Falta probar en un teléfono real (Mac).
 
 ### 8. Entrega
 | Archivo | Estado |
@@ -68,7 +68,7 @@ Las pruebas encontraron 4 errores reales que se corrigieron: la navegación perd
 | `entrega/COMPILAR-EN-LA-MAC.md` | ✔ |
 | `entrega/LISTA-PLAY-CONSOLE.md` (con mensaje de WhatsApp) | ✔ |
 | Política de privacidad publicada | ✔ https://anderssont-var.github.io/AnderssonT-var.github/privacidad-ahorro.html (subida al repo del sitio; la URL está en la app y en la ficha) |
-| Capturas (8 por idioma) | ✘ Se sacan en la Mac (paso 8), no hay emulador en la nube |
+| Capturas (8 por idioma) | ✔ `entrega/capturas-play/es` y `/en`, generadas con Roborazzi; más 52 de revisión (oscuro, inglés, tablet, letra 200 %, widget, PDF) con `-Pcapturas` |
 
 ### 9. Memoria de Tovel
 ✘ La Mac no estaba conectada. ✔ Las notas están listas en `memoria-tovel/` (LEEME del proyecto, ficha, historial, bitácora del día y fragmentos para "Historial general", "00 Empieza aquí", INDEX y la ficha de Ahorro iPhone). Copiarlas: `memoria-tovel/COMO-COPIAR.md`.
@@ -77,8 +77,8 @@ Las pruebas encontraron 4 errores reales que se corrigieron: la navegación perd
 ✔ No se entró a Play Console, no se publicó nada y no hay IDs reales de AdMob.
 
 ## Pruebas: qué se corrió y qué falta
-- **Corrido en la nube**: `./gradlew testDebugUnitTest ktlintCheck lintDebug assembleRelease bundleRelease` → todo exitoso.
-- **Falta en la Mac**: recorrer la app en emulador y teléfono (lista en COMPILAR paso 6, incluye el release minificado), `./gradlew :app:generateReleaseBaselineProfile`, capturas y el `.aab` **firmado**.
+- **Corrido en la nube**: `./gradlew testDebugUnitTest ktlintCheck lintDebug assembleRelease bundleRelease` → todo exitoso (incluye el recorrido de capturas, 15 pruebas).
+- **Falta en la Mac**: recorrer la app en emulador y teléfono (lista en COMPILAR paso 6, incluye el release minificado), `./gradlew :app:generateReleaseBaselineProfile` y el `.aab` **firmado**.
 
 ## Dónde está cada archivo
 - Código y pruebas: `app/` · esquemas Room: `app/schemas/` · generador del perfil: `baselineprofile/`
@@ -86,7 +86,7 @@ Las pruebas encontraron 4 errores reales que se corrigieron: la navegación perd
 - Textos: `tools/strings_data.py` (se regeneran con `tools/gen_strings.py`) · imágenes de Play: `tools/gen_play_images.py`
 
 ## Lo siguiente que debes hacer tú
-1. **[entrega/COMPILAR-EN-LA-MAC.md](entrega/COMPILAR-EN-LA-MAC.md)**: subir el bundle a GitHub (paso 0), clonar, crear la llave, correr pruebas, recorrer la app, Baseline Profile, capturas y `.aab` firmado.
+1. **[entrega/COMPILAR-EN-LA-MAC.md](entrega/COMPILAR-EN-LA-MAC.md)**: subir el bundle a GitHub (paso 0), clonar, crear la llave, correr pruebas, recorrer la app, Baseline Profile y `.aab` firmado (las capturas ya están).
 2. **[entrega/LISTA-PLAY-CONSOLE.md](entrega/LISTA-PLAY-CONSOLE.md)**: crear la app, el producto `ahorro_pro`, los IDs de AdMob, la prueba cerrada (12 probadores, 14 días) y producción.
 3. Copiar `memoria-tovel/` a la bóveda y, al publicar, agregar Ahorro al sitio de Tovel y a El desarrollador.
 

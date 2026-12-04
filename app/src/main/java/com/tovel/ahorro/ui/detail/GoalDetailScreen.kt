@@ -12,11 +12,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,9 +24,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -188,82 +191,79 @@ fun GoalDetailScreen(
         return
     }
 
-    Scaffold(
-        containerColor = colors.bg,
-        snackbarHost = { SnackbarHost(snackbar, Modifier.navigationBarsPadding()) },
-        topBar = {
-            TopAppBar(
-                title = { Text(goal?.name.orEmpty(), maxLines = 1) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("detail_back")) {
-                        AppIcon(R.drawable.ic_arrow_back, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.testTag("detail_menu")) {
-                        AppIcon(R.drawable.ic_more_vert, contentDescription = stringResource(R.string.a11y_more_options))
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        MenuItem(R.drawable.ic_edit, R.string.menu_edit, "menu_edit") {
-                            menuOpen = false
-                            goal?.let { onEdit(it.id) }
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = colors.bg,
+            snackbarHost = { SnackbarHost(snackbar, Modifier.navigationBarsPadding()) },
+            topBar = {
+                TopAppBar(
+                    title = { Text(goal?.name.orEmpty(), maxLines = 1) },
+                    navigationIcon = {
+                        IconButton(onClick = onBack, modifier = Modifier.testTag("detail_back")) {
+                            AppIcon(R.drawable.ic_arrow_back, contentDescription = stringResource(R.string.action_back))
                         }
-                        MenuItem(R.drawable.ic_calculate, R.string.menu_recalculate, "menu_recalculate") {
-                            menuOpen = false
-                            open("recalc")
+                    },
+                    actions = {
+                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.testTag("detail_menu")) {
+                            AppIcon(R.drawable.ic_more_vert, contentDescription = stringResource(R.string.a11y_more_options))
                         }
-                        MenuItem(R.drawable.ic_picture_as_pdf, R.string.menu_pdf, "menu_pdf", pro = !state.isPro) {
-                            menuOpen = false
-                            if (viewModel.requirePro(ProFeature.PDF) && goal != null) {
-                                scope.launch {
-                                    runCatching { PdfReportGenerator(context).generate(listOf(goal), state.currency, state.today) }
-                                        .onSuccess { ShareUtils.sharePdf(context, it) }
-                                        .onFailure { snackbar.showSnackbar(pdfError) }
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            MenuItem(R.drawable.ic_edit, R.string.menu_edit, "menu_edit") {
+                                menuOpen = false
+                                goal?.let { onEdit(it.id) }
+                            }
+                            MenuItem(R.drawable.ic_calculate, R.string.menu_recalculate, "menu_recalculate") {
+                                menuOpen = false
+                                open("recalc")
+                            }
+                            MenuItem(R.drawable.ic_picture_as_pdf, R.string.menu_pdf, "menu_pdf", pro = !state.isPro) {
+                                menuOpen = false
+                                if (viewModel.requirePro(ProFeature.PDF) && goal != null) {
+                                    scope.launch {
+                                        runCatching { PdfReportGenerator(context).generate(listOf(goal), state.currency, state.today) }
+                                            .onSuccess { ShareUtils.sharePdf(context, it) }
+                                            .onFailure { snackbar.showSnackbar(pdfError) }
+                                    }
                                 }
                             }
-                        }
-                        MenuItem(R.drawable.ic_content_copy, R.string.menu_duplicate, "menu_duplicate") {
-                            menuOpen = false
-                            goal?.let { viewModel.duplicate("${it.name} $copySuffix") }
-                        }
-                        if (goal?.archived == true) {
-                            MenuItem(R.drawable.ic_unarchive, R.string.menu_unarchive, "menu_unarchive") {
+                            MenuItem(R.drawable.ic_content_copy, R.string.menu_duplicate, "menu_duplicate") {
                                 menuOpen = false
-                                viewModel.setArchived(false)
+                                goal?.let { viewModel.duplicate("${it.name} $copySuffix") }
                             }
-                        } else {
-                            MenuItem(R.drawable.ic_archive, R.string.menu_archive, "menu_archive") {
+                            if (goal?.archived == true) {
+                                MenuItem(R.drawable.ic_unarchive, R.string.menu_unarchive, "menu_unarchive") {
+                                    menuOpen = false
+                                    viewModel.setArchived(false)
+                                }
+                            } else {
+                                MenuItem(R.drawable.ic_archive, R.string.menu_archive, "menu_archive") {
+                                    menuOpen = false
+                                    viewModel.setArchived(true)
+                                }
+                            }
+                            MenuItem(R.drawable.ic_delete, R.string.menu_delete, "menu_delete", danger = true) {
                                 menuOpen = false
-                                viewModel.setArchived(true)
+                                open("delete")
                             }
                         }
-                        MenuItem(R.drawable.ic_delete, R.string.menu_delete, "menu_delete", danger = true) {
-                            menuOpen = false
-                            open("delete")
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.bg),
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.bg),
+                )
+            },
+        ) { padding ->
+            if (goal == null) return@Scaffold
+            // Las secciones se escriben una vez y se acomodan en una o dos columnas según el ancho.
+            val left: List<@Composable () -> Unit> = listOf(
+                { CoverHeader(goal) },
+                { ProgressSection(goal, state.currency) },
+                { QuickDepositSection(state.currency, onQuick = viewModel::quickDeposit, onManual = { open("new_deposit") }) },
+                { CellsSection(goal, state.currency, onToggle = viewModel::toggleCell) },
             )
-        },
-    ) { padding ->
-        if (goal == null) return@Scaffold
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().contentWidth().testTag("detail_list"),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                item { CoverHeader(goal) }
-                item { ProgressSection(goal, state.currency) }
-                item {
-                    QuickDepositSection(state.currency, onQuick = viewModel::quickDeposit, onManual = { open("new_deposit") })
-                }
-                item { CellsSection(goal, state.currency, onToggle = viewModel::toggleCell) }
-                item { ChartSection(goal, state.currency, state.today) }
-                item { CalendarSection(goal, state.streak, state.today) }
-                item { PlanningSection(goal, state.currency, state.pace, state.today, onAddDeadline = { onEdit(goal.id) }) }
-                item {
+            val right: List<@Composable () -> Unit> = listOf(
+                { ChartSection(goal, state.currency, state.today) },
+                { CalendarSection(goal, state.streak, state.today) },
+                { PlanningSection(goal, state.currency, state.pace, state.today, onAddDeadline = { onEdit(goal.id) }) },
+                {
                     SchedulesSection(
                         goal,
                         state.currency,
@@ -272,11 +272,33 @@ fun GoalDetailScreen(
                         onEdit = { if (viewModel.requirePro(ProFeature.SCHEDULED)) open("edit_schedule", it.id) },
                         onToggle = { s, enabled -> viewModel.setScheduleEnabled(s.id, enabled) },
                     )
+                },
+                { DepositsSection(goal, state.currency) { open("edit_deposit", it.id) } },
+            )
+            BoxWithConstraints(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                if (maxWidth >= 840.dp) {
+                    // Tablet o pantalla grande: dos columnas que se desplazan juntas.
+                    Row(
+                        Modifier.fillMaxSize().widthIn(max = 1200.dp).verticalScroll(rememberScrollState())
+                            .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 48.dp)
+                            .testTag("detail_list"),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { left.forEach { it() } }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { right.forEach { it() } }
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize().contentWidth().testTag("detail_list"),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        (left + right).forEach { section -> item { section() } }
+                    }
                 }
-                item { DepositsSection(goal, state.currency) { open("edit_deposit", it.id) } }
             }
-            MilestoneOverlay(celebration, goal, onDismiss = viewModel::dismissCelebration)
         }
+        if (goal != null) MilestoneOverlay(celebration, goal, onDismiss = viewModel::dismissCelebration)
     }
 
     if (goal != null) {
@@ -371,23 +393,25 @@ private fun MenuItem(icon: Int, label: Int, tag: String, danger: Boolean = false
 private fun CoverHeader(goal: Goal) {
     val palette = GoalPalette.of(goal.theme)
     val cover = rememberCoverBitmap(goal.coverPath)
-    Box(
-        Modifier.fillMaxWidth().aspectRatio(2.1f).clip(MaterialTheme.shapes.large).background(palette.gradient()),
-    ) {
-        if (cover != null) {
-            Image(
-                cover.asImageBitmap(),
-                contentDescription = stringResource(R.string.a11y_cover, goal.name),
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x1A000000), Color(0x8C000000)))))
-        Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
-            GoalBadge(goal.icon, goal.theme, size = 40.dp)
-            Spacer(Modifier.height(8.dp))
-            Text(goal.name, style = MaterialTheme.typography.headlineSmall, color = Color.White)
-            goal.motivation?.let { Text("“$it”", style = MaterialTheme.typography.bodyMedium, color = Color(0xF2FFFFFF)) }
+    // Proporción 2,1:1 como mínimo; si la letra es grande, la portada crece en vez de recortar el texto.
+    BoxWithConstraints(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large).background(palette.gradient())) {
+        val minHeight = maxWidth / 2.1f
+        Box(Modifier.fillMaxWidth().heightIn(min = minHeight)) {
+            if (cover != null) {
+                Image(
+                    cover.asImageBitmap(),
+                    contentDescription = stringResource(R.string.a11y_cover, goal.name),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color(0x1A000000), Color(0x8C000000)))))
+            Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
+                GoalBadge(goal.icon, goal.theme, size = 40.dp)
+                Spacer(Modifier.height(8.dp))
+                Text(goal.name, style = MaterialTheme.typography.headlineSmall, color = Color.White)
+                goal.motivation?.let { Text("“$it”", style = MaterialTheme.typography.bodyMedium, color = Color(0xF2FFFFFF)) }
+            }
         }
     }
 }

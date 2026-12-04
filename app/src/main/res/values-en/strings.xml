@@ -140,6 +140,7 @@
     <string name="schedule_hint">Ahorro records it automatically on each date. It doesn’t move real money.</string>
     <string name="schedule_delete">Delete scheduled deposit</string>
     <string name="deposit_type_cell">Box ticked</string>
+    <string name="deposit_cell_n">Box %1$d</string>
     <string name="deposit_type_manual">Manual deposit</string>
     <string name="deposit_type_quick">Quick deposit</string>
     <string name="deposit_type_scheduled">Scheduled deposit</string>

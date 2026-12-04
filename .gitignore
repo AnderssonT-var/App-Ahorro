@@ -13,3 +13,4 @@ ads.properties
 firma.properties
 *.jks
 *.keystore
+/capturas/

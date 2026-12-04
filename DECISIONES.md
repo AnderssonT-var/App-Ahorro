@@ -53,3 +53,12 @@ Decisiones tomadas sin consultar, con su motivo. Fecha: 4 de diciembre de 2026.
 ## Pruebas
 35. Las pruebas de interfaz Compose corren con Robolectric (en la JVM, sin emulador) para poder ejecutarlas aquí. Robolectric no implementa PdfDocument: el PDF se dibuja sobre una interfaz `ReportDocument` y en pruebas se usa un documento que registra páginas y textos.
 36. No hay emulador en la nube (sin virtualización), así que el recorrido manual y el Baseline Profile se generan en la Mac (ver COMPILAR-EN-LA-MAC.md). Se incluye un perfil inicial en `app/src/main/baseline-prof.txt`.
+
+## Pulido final y capturas (4 dic 2026)
+37. Capturas sin emulador: Roborazzi dibuja cada pantalla en Robolectric (gráficos nativos) con datos de ejemplo. `./gradlew :app:testDebugUnitTest --tests '*ScreenshotTour*' -Pcapturas` deja 68 imágenes en `capturas/` (fuera de git); las 8 de cada idioma para Play se copian a `entrega/capturas-play/`. Sin `-Pcapturas` las pruebas corren igual pero no escriben imágenes.
+38. Montos compactos: en botones rápidos, casillas y widget se omiten los centavos cuando el monto es entero ("$25" en vez de "$25,00") para que no se partan; en totales, historial y PDF se mantienen los dos decimales.
+39. Tablet: en pantallas de 840 dp o más el detalle va en dos columnas y el inicio en cuadrícula adaptable (tarjetas de 340 dp mínimo), con ancho máximo para que no se estire.
+40. Letra grande: con escala de fuente de 1,5 o más, los botones rápidos y las estadísticas del detalle pasan de fila a columna; la portada crece con el ancho para que el texto no se corte.
+41. Historial y PDF muestran "Casilla N" en vez de un genérico "Casilla marcada".
+42. El widget usa los colores del tema de la meta (claro y oscuro) en vez de los del sistema, para que se parezca a la app.
+43. El logo de "Acerca de" se arma apilando las dos capas del ícono adaptativo (un layer-list hacía fallar `painterResource`).
