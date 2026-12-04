@@ -84,7 +84,7 @@ Desarrollado por A.T. · Tovel
 Primera versión de Ahorro para Android:
 • Retos de 52 semanas, 100 sobres, 365 días y metas libres.
 • Casillas, depósitos rápidos y manuales, hitos, gráfico y calendario con racha.
-• Ritmo semanal, simulador y recordatorio inteligente.
+• Metas compartidas: ahorren juntos con un código y vean quién aportó.
 • Ahorro Pro: metas ilimitadas, widget, PDF, bloqueo, programados y respaldo.
 <!-- /notas-es -->
 
@@ -163,6 +163,6 @@ Desarrollado por A.T. · Tovel
 First release of Ahorro for Android:
 • 52-week, 100 envelope, 365-day and custom goals.
 • Boxes, quick and manual deposits, milestones, chart and streak calendar.
-• Weekly pace, simulator and smart reminder.
+• Shared goals: save together with a code and see who contributed.
 • Ahorro Pro: unlimited goals, widget, PDF, lock, scheduled deposits and backups.
 <!-- /notas-en -->
