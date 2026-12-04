@@ -21,10 +21,11 @@ import com.tovel.ahorro.domain.ProFeature
 import com.tovel.ahorro.work.WorkScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -57,16 +58,12 @@ class SettingsViewModel @Inject constructor(
         SettingsState(s, pro || s.proCached, privacy)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
-    private val _events = MutableStateFlow<SettingsEvent?>(null)
-    val events: StateFlow<SettingsEvent?> = _events.asStateFlow()
-
-    fun consumeEvent() {
-        _events.value = null
-    }
+    private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
+    val events: Flow<SettingsEvent> = _events.receiveAsFlow()
 
     private fun requirePro(feature: ProFeature): Boolean {
         val pro = state.value.isPro
-        if (!pro) _events.value = SettingsEvent.NeedsPro(feature)
+        if (!pro) _events.trySend(SettingsEvent.NeedsPro(feature))
         return pro
     }
 
@@ -101,7 +98,7 @@ class SettingsViewModel @Inject constructor(
                     resolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) } ?: error("sin flujo")
                 }
             }.isSuccess
-            _events.value = SettingsEvent.Message(if (ok) R.string.backup_export_ok else R.string.backup_export_error)
+            _events.trySend(SettingsEvent.Message(if (ok) R.string.backup_export_ok else R.string.backup_export_error))
         }
     }
 
@@ -116,18 +113,18 @@ class SettingsViewModel @Inject constructor(
                 }.getOrNull()
             }
             if (text == null) {
-                _events.value = SettingsEvent.Message(R.string.backup_import_invalid)
+                _events.trySend(SettingsEvent.Message(R.string.backup_import_invalid))
                 return@launch
             }
             when (val result = withContext(Dispatchers.Default) { BackupCodec.decode(text) }) {
-                is BackupResult.Valid -> _events.value = SettingsEvent.ConfirmImport(result.goals.size, result)
-                is BackupResult.Invalid -> _events.value = SettingsEvent.Message(
+                is BackupResult.Valid -> _events.trySend(SettingsEvent.ConfirmImport(result.goals.size, result))
+                is BackupResult.Invalid -> _events.trySend(SettingsEvent.Message(
                     when (result.reason) {
                         BackupResult.Reason.NEWER_VERSION -> R.string.backup_import_newer
                         BackupResult.Reason.WRONG_APP -> R.string.backup_import_wrong_app
                         else -> R.string.backup_import_invalid
                     },
-                )
+                ))
             }
         }
     }
@@ -136,7 +133,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             repository.replaceAll(payload.goals)
             settings.setCurrency(AppCurrency.fromCode(payload.currency))
-            _events.value = SettingsEvent.Message(R.string.backup_import_ok)
+            _events.trySend(SettingsEvent.Message(R.string.backup_import_ok))
         }
     }
 
@@ -149,7 +146,7 @@ class SettingsViewModel @Inject constructor(
                 RestoreResult.OFFLINE -> R.string.pro_offline
                 RestoreResult.ERROR -> R.string.pro_error
             }
-            _events.value = SettingsEvent.Message(message)
+            _events.trySend(SettingsEvent.Message(message))
         }
     }
 

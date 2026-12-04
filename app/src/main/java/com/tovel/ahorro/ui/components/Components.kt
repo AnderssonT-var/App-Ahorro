@@ -250,3 +250,9 @@ fun currencyNameRes(currency: AppCurrency): Int = when (currency) {
     AppCurrency.CLP -> R.string.currency_clp
     AppCurrency.GTQ -> R.string.currency_gtq
 }
+
+/**
+ * Ancho fijo para diálogos con campos de texto: con el ancho por defecto de la
+ * plataforma, un campo a todo el ancho puede entrar en un ciclo de medida.
+ */
+fun Modifier.dialogWidth(): Modifier = this.padding(horizontal = 24.dp).widthIn(max = 520.dp).fillMaxWidth()

@@ -15,17 +15,55 @@ import com.tovel.ahorro.domain.MoneyFormatter
 import com.tovel.ahorro.ui.theme.GoalPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import androidx.annotation.VisibleForTesting
 import java.io.File
+import java.io.OutputStream
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
+/** Documento de varias páginas. En el teléfono es [PdfDocument]; en pruebas, uno que registra lo dibujado. */
+interface ReportDocument {
+    fun startPage(width: Int, height: Int, number: Int): Canvas
+    fun finishPage()
+    fun writeTo(out: OutputStream)
+    fun close()
+}
+
+class AndroidReportDocument : ReportDocument {
+    private val document = PdfDocument()
+    private var page: PdfDocument.Page? = null
+
+    override fun startPage(width: Int, height: Int, number: Int): Canvas {
+        val started = document.startPage(PdfDocument.PageInfo.Builder(width, height, number).create())
+        page = started
+        return started.canvas
+    }
+
+    override fun finishPage() {
+        page?.let { document.finishPage(it) }
+        page = null
+    }
+
+    override fun writeTo(out: OutputStream) = document.writeTo(out)
+    override fun close() = document.close()
+}
+
 /**
  * Reporte PDF de una meta o de todas, dibujado con PdfDocument de Android.
  * Se genera fuera del hilo principal y se guarda en la caché para compartirlo.
  */
-class PdfReportGenerator(private val context: Context) {
+class PdfReportGenerator(
+    private val context: Context,
+    private val documentFactory: () -> ReportDocument = defaultFactory,
+) {
+    companion object {
+        /** Se puede reemplazar en pruebas (Robolectric no implementa PdfDocument). */
+        @VisibleForTesting
+        var defaultFactory: () -> ReportDocument = { AndroidReportDocument() }
+    }
+
     private val pageWidth = 595
     private val pageHeight = 842
     private val margin = 40f
@@ -41,7 +79,7 @@ class PdfReportGenerator(private val context: Context) {
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFECEFF2.toInt() }
 
     suspend fun generate(goals: List<Goal>, currency: AppCurrency, today: LocalDate): File = withContext(Dispatchers.IO) {
-        val document = PdfDocument()
+        val document = documentFactory()
         val writer = PageWriter(document)
         writer.newPage()
         writer.drawHeader(goals, currency, today)
@@ -65,8 +103,8 @@ class PdfReportGenerator(private val context: Context) {
 
     private fun sanitize(name: String): String = name.replace(Regex("[^\\p{L}\\p{Nd} _-]"), "").trim().ifEmpty { "meta" }.take(40)
 
-    private inner class PageWriter(private val document: PdfDocument) {
-        private var page: PdfDocument.Page? = null
+    private inner class PageWriter(private val document: ReportDocument) {
+        private var open = false
         private var canvas: Canvas? = null
         private var y = margin
         private var pageNumber = 0
@@ -74,19 +112,18 @@ class PdfReportGenerator(private val context: Context) {
         fun newPage() {
             finishPage()
             pageNumber++
-            val info = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create()
-            page = document.startPage(info)
-            canvas = page!!.canvas
+            canvas = document.startPage(pageWidth, pageHeight, pageNumber)
+            open = true
             y = margin
         }
 
         private fun finishPage() {
-            val current = page ?: return
+            if (!open) return
             val c = canvas!!
             val footer = context.getString(R.string.pdf_footer, pageNumber)
             c.drawText(footer, margin, pageHeight - 24f, mutedPaint)
-            document.finishPage(current)
-            page = null
+            document.finishPage()
+            open = false
         }
 
         fun finish() = finishPage()

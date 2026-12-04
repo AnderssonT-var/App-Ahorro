@@ -79,6 +79,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import com.tovel.ahorro.R
 import com.tovel.ahorro.domain.GoalIcon
 import com.tovel.ahorro.domain.GoalTemplate
@@ -132,7 +133,6 @@ fun GoalWizardScreen(
     viewModel: GoalWizardViewModel = hiltViewModel(),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
-    val event by viewModel.events.collectAsStateWithLifecycle()
     val colors = LocalAhorroColors.current
     val snackbar = remember { SnackbarHostState() }
     val coverError = stringResource(R.string.wizard_cover_error)
@@ -140,21 +140,13 @@ fun GoalWizardScreen(
         if (uri != null) viewModel.importCover(uri)
     }
 
-    LaunchedEffect(event) {
-        when (val e = event) {
-            is WizardEvent.Saved -> {
-                viewModel.consumeEvent()
-                onSaved(e.goalId)
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { e ->
+            when (e) {
+                is WizardEvent.Saved -> onSaved(e.goalId)
+                is WizardEvent.NeedsPro -> onOpenPro(e.feature.name)
+                WizardEvent.CoverFailed -> launch { snackbar.showSnackbar(coverError) }
             }
-            is WizardEvent.NeedsPro -> {
-                viewModel.consumeEvent()
-                onOpenPro(e.feature.name)
-            }
-            WizardEvent.CoverFailed -> {
-                viewModel.consumeEvent()
-                snackbar.showSnackbar(coverError)
-            }
-            null -> Unit
         }
     }
 

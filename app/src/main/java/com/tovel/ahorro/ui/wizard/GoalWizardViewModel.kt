@@ -23,7 +23,10 @@ import com.tovel.ahorro.domain.TableGenerator
 import com.tovel.ahorro.domain.TableStyle
 import com.tovel.ahorro.ui.navigation.WizardRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,8 +106,8 @@ class GoalWizardViewModel @Inject constructor(
     )
     val form: StateFlow<WizardForm> = _form.asStateFlow()
 
-    private val _events = MutableStateFlow<WizardEvent?>(null)
-    val events: StateFlow<WizardEvent?> = _events.asStateFlow()
+    private val _events = Channel<WizardEvent>(Channel.BUFFERED)
+    val events: Flow<WizardEvent> = _events.receiveAsFlow()
 
     private val isPro = combine(billing.isPro, settings.settings.map { it.proCached }) { a, b -> a || b }
 
@@ -169,13 +172,13 @@ class GoalWizardViewModel @Inject constructor(
     fun setTheme(theme: GoalTheme) {
         viewModelScope.launch {
             val pro = billing.isPro.value || settings.current().proCached
-            if (FreeLimits.canUseTheme(theme, pro)) update { it.copy(theme = theme) } else _events.value = WizardEvent.NeedsPro(ProFeature.ALL_THEMES)
+            if (FreeLimits.canUseTheme(theme, pro)) update { it.copy(theme = theme) } else _events.trySend(WizardEvent.NeedsPro(ProFeature.ALL_THEMES))
         }
     }
 
     fun requestCover(): Boolean {
         val pro = billing.isPro.value
-        if (!pro) _events.value = WizardEvent.NeedsPro(ProFeature.COVER_PHOTO)
+        if (!pro) _events.trySend(WizardEvent.NeedsPro(ProFeature.COVER_PHOTO))
         return pro
     }
 
@@ -183,7 +186,7 @@ class GoalWizardViewModel @Inject constructor(
         viewModelScope.launch {
             val path = covers.import(uri)
             if (path == null) {
-                _events.value = WizardEvent.CoverFailed
+                _events.trySend(WizardEvent.CoverFailed)
                 return@launch
             }
             val previous = _form.value.coverPath
@@ -213,10 +216,6 @@ class GoalWizardViewModel @Inject constructor(
         if (current.coverPath != null && current.coverPath != current.originalCoverPath) covers.delete(current.coverPath)
     }
 
-    fun consumeEvent() {
-        _events.value = null
-    }
-
     fun save(defaultName: String) {
         viewModelScope.launch {
             val form = _form.value
@@ -229,11 +228,11 @@ class GoalWizardViewModel @Inject constructor(
                     GoalAppearance(name, form.theme, form.resolvedIcon, form.coverPath, form.motivation, form.deadline),
                 )
                 if (form.originalCoverPath != null && form.originalCoverPath != form.coverPath) covers.delete(form.originalCoverPath)
-                _events.value = WizardEvent.Saved(form.editingId)
+                _events.trySend(WizardEvent.Saved(form.editingId))
                 return@launch
             }
             if (!FreeLimits.canCreateGoal(repository.countActive(), pro)) {
-                _events.value = WizardEvent.NeedsPro(ProFeature.UNLIMITED_GOALS)
+                _events.trySend(WizardEvent.NeedsPro(ProFeature.UNLIMITED_GOALS))
                 return@launch
             }
             val ui = buildUi(form, prefs.currency, pro)
@@ -255,7 +254,7 @@ class GoalWizardViewModel @Inject constructor(
                 ),
             )
             update { it.copy(originalCoverPath = it.coverPath) }
-            _events.value = WizardEvent.Saved(id)
+            _events.trySend(WizardEvent.Saved(id))
         }
     }
 

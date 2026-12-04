@@ -77,6 +77,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import com.tovel.ahorro.ui.components.dialogWidth
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tovel.ahorro.R
@@ -128,7 +130,6 @@ fun GoalDetailScreen(
     viewModel: GoalDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val event by viewModel.events.collectAsStateWithLifecycle()
     val celebration by viewModel.celebration.collectAsStateWithLifecycle()
     val colors = LocalAhorroColors.current
     val context = LocalContext.current
@@ -156,18 +157,23 @@ fun GoalDetailScreen(
     val pdfError = stringResource(R.string.pdf_error)
     val copySuffix = stringResource(R.string.detail_copy_suffix)
 
-    LaunchedEffect(event) {
-        val e = event ?: return@LaunchedEffect
-        viewModel.consumeEvent()
-        when (e) {
-            is DetailEvent.Undoable -> {
-                val result = snackbar.showSnackbar(context.getString(e.message), actionLabel = undoLabel, duration = SnackbarDuration.Short)
-                if (result == SnackbarResult.ActionPerformed) viewModel.undo(e.undo)
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { e ->
+            when (e) {
+                is DetailEvent.Undoable -> launch {
+                    // Un aviso nuevo reemplaza al anterior en lugar de hacer cola.
+                    snackbar.currentSnackbarData?.dismiss()
+                    val result = snackbar.showSnackbar(context.getString(e.message), actionLabel = undoLabel, duration = SnackbarDuration.Short)
+                    if (result == SnackbarResult.ActionPerformed) viewModel.undo(e.undo)
+                }
+                is DetailEvent.Message -> launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(context.getString(e.message))
+                }
+                is DetailEvent.NeedsPro -> onOpenPro(e.feature.name)
+                is DetailEvent.Duplicated -> onOpenGoal(e.goalId)
+                DetailEvent.Deleted -> onBack()
             }
-            is DetailEvent.Message -> snackbar.showSnackbar(context.getString(e.message))
-            is DetailEvent.NeedsPro -> onOpenPro(e.feature.name)
-            is DetailEvent.Duplicated -> onOpenGoal(e.goalId)
-            DetailEvent.Deleted -> onBack()
         }
     }
 
@@ -423,6 +429,11 @@ private fun DepositSheet(
     onDelete: () -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetScope = rememberCoroutineScope()
+    // Cierra la hoja con su animación y solo después avisa (patrón recomendado por Material 3).
+    fun hideThen(action: () -> Unit) {
+        sheetScope.launch { sheetState.hide() }.invokeOnCompletion { action() }
+    }
     val colors = LocalAhorroColors.current
     var amount by rememberSaveable { mutableStateOf(deposit?.let { MoneyFormatter.toInput(it.amountCents, currency) } ?: "") }
     var note by rememberSaveable { mutableStateOf(deposit?.note.orEmpty()) }
@@ -472,7 +483,11 @@ private fun DepositSheet(
                 }
                 if (deposit?.type != DepositType.SCHEDULED) {
                     Button(
-                        onClick = { onSave(if (amountEditable) parsed!! else deposit!!.amountCents, note, LocalDate.ofEpochDay(dateDay)) },
+                        onClick = {
+                            val amountToSave = if (amountEditable) parsed!! else deposit!!.amountCents
+                            val dateToSave = LocalDate.ofEpochDay(dateDay)
+                            hideThen { onSave(amountToSave, note, dateToSave) }
+                        },
                         enabled = valid,
                         modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("deposit_save"),
                     ) { Text(stringResource(R.string.action_save)) }
@@ -488,7 +503,7 @@ private fun DepositSheet(
             destructive = true,
             onConfirm = {
                 confirmDelete = false
-                onDelete()
+                hideThen(onDelete)
             },
             onDismiss = { confirmDelete = false },
         )
@@ -496,7 +511,7 @@ private fun DepositSheet(
 }
 
 @Composable
-private fun RecalculateDialog(
+internal fun RecalculateDialog(
     goal: Goal,
     currency: AppCurrency,
     onDismiss: () -> Unit,
@@ -507,6 +522,8 @@ private fun RecalculateDialog(
     val parsed = parseMoney(text, currency)
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.dialogWidth(),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { Text(stringResource(R.string.recalc_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -566,6 +583,8 @@ private fun ScheduleDialog(
     val valid = parsed != null && parsed > 0
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.dialogWidth(),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
         title = { Text(stringResource(if (schedule == null) R.string.schedule_new_title else R.string.schedule_edit_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {

@@ -101,7 +101,10 @@ android {
     }
 
     sourceSets {
-        getByName("test").assets.directories.add("$projectDir/schemas")
+        // Esquemas de Room para MigrationTestHelper: debug (Robolectric) y androidTest (dispositivo).
+        // No llegan al APK de release.
+        getByName("debug").assets.directories.add("$projectDir/schemas")
+        getByName("androidTest").assets.directories.add("$projectDir/schemas")
     }
 
     testOptions {

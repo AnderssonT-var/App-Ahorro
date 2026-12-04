@@ -191,28 +191,26 @@ class PlayBillingRepository @Inject constructor(
     }
 
     private suspend fun handlePurchases(purchases: List<Purchase>, fromFlow: Boolean) {
-        val mine = purchases.filter { productId in it.products }
-        val purchased = mine.firstOrNull { it.purchaseState == Purchase.PurchaseState.PURCHASED }
-        when {
-            purchased != null -> {
-                if (!purchased.isAcknowledged) {
-                    val ack = client.acknowledgePurchase(
-                        AcknowledgePurchaseParams.newBuilder().setPurchaseToken(purchased.purchaseToken).build(),
-                    )
-                    if (ack.responseCode != BillingClient.BillingResponseCode.OK) {
-                        // Se reintentará en el próximo refresh; Play reembolsa si no se reconoce en 3 días.
-                        if (fromFlow) _state.value = ack.toErrorState()
-                    }
-                }
-                setPro(true)
-                if (fromFlow) _state.value = PurchaseState.Purchased
-            }
-            mine.any { it.purchaseState == Purchase.PurchaseState.PENDING } -> {
-                if (fromFlow) _state.value = PurchaseState.Pending
-                if (!fromFlow) setPro(false)
-            }
-            else -> if (!fromFlow) setPro(false)
+        val snapshots = purchases.map {
+            PurchaseSnapshot(
+                products = it.products,
+                state = when (it.purchaseState) {
+                    Purchase.PurchaseState.PURCHASED -> PurchaseSnapshot.State.PURCHASED
+                    Purchase.PurchaseState.PENDING -> PurchaseSnapshot.State.PENDING
+                    else -> PurchaseSnapshot.State.UNSPECIFIED
+                },
+                acknowledged = it.isAcknowledged,
+                token = it.purchaseToken,
+            )
         }
+        val decision = PurchaseLogic.decide(productId, snapshots, fromFlow)
+        decision.acknowledgeToken?.let { token ->
+            val ack = client.acknowledgePurchase(AcknowledgePurchaseParams.newBuilder().setPurchaseToken(token).build())
+            // Si falla se reintenta en el próximo refresh (Play reembolsa si no se reconoce en 3 días).
+            if (ack.responseCode != BillingClient.BillingResponseCode.OK && fromFlow) _state.value = ack.toErrorState()
+        }
+        decision.grantPro?.let { setPro(it) }
+        decision.uiState?.let { if (_state.value !is PurchaseState.Error) _state.value = it }
     }
 
     private suspend fun setPro(value: Boolean) {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -40,12 +41,15 @@ fun AhorroRoot(state: AppState, viewModel: MainViewModel) {
     val locked by viewModel.locked.collectAsStateWithLifecycle()
     AhorroTheme(mode = state.themeMode) {
         val navController = rememberNavController()
+        // El destino inicial se fija una sola vez: si cambiara al terminar la bienvenida,
+        // el NavHost reiniciaría la pila y se perdería la pantalla recién abierta.
+        val startDestination: Any = remember { if (state.onboardingDone) HomeRoute else OnboardingRoute }
         val reduce = LocalReduceMotion.current
         val duration = if (reduce) 0 else Motion.MEDIUM
         Box(Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
-                startDestination = if (state.onboardingDone) HomeRoute else OnboardingRoute,
+                startDestination = startDestination,
                 enterTransition = { fadeIn(tween(duration)) + slideInHorizontally(tween(duration)) { it / 12 } },
                 exitTransition = { fadeOut(tween(duration)) },
                 popEnterTransition = { fadeIn(tween(duration)) },

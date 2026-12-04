@@ -26,7 +26,10 @@ import com.tovel.ahorro.domain.Streak
 import com.tovel.ahorro.domain.StreakInfo
 import com.tovel.ahorro.ui.navigation.DetailRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -84,8 +87,8 @@ class GoalDetailViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailState())
 
-    private val _events = MutableStateFlow<DetailEvent?>(null)
-    val events: StateFlow<DetailEvent?> = _events.asStateFlow()
+    private val _events = Channel<DetailEvent>(Channel.BUFFERED)
+    val events: Flow<DetailEvent> = _events.receiveAsFlow()
 
     private val _celebration = MutableStateFlow<Milestone?>(null)
     val celebration: StateFlow<Milestone?> = _celebration.asStateFlow()
@@ -104,10 +107,6 @@ class GoalDetailViewModel @Inject constructor(
         }
     }
 
-    fun consumeEvent() {
-        _events.value = null
-    }
-
     fun dismissCelebration() {
         _celebration.value = null
     }
@@ -117,12 +116,12 @@ class GoalDetailViewModel @Inject constructor(
     fun toggleCell(cell: Cell) {
         viewModelScope.launch {
             when (val result = repository.toggleCell(goalId, cell.id)) {
-                is ToggleResult.Checked -> _events.value = DetailEvent.Undoable(R.string.snack_cell_checked) {
+                is ToggleResult.Checked -> _events.trySend(DetailEvent.Undoable(R.string.snack_cell_checked) {
                     repository.deleteDeposit(result.depositId)
-                }
-                is ToggleResult.Unchecked -> _events.value = DetailEvent.Undoable(R.string.snack_cell_unchecked) {
+                })
+                is ToggleResult.Unchecked -> _events.trySend(DetailEvent.Undoable(R.string.snack_cell_unchecked) {
                     repository.restoreDeposit(result.removed)
-                }
+                })
                 ToggleResult.NotFound -> Unit
             }
         }
@@ -131,28 +130,28 @@ class GoalDetailViewModel @Inject constructor(
     fun quickDeposit(amountCents: Long) {
         viewModelScope.launch {
             val id = repository.addDeposit(goalId, amountCents, DepositType.QUICK, time.today(), null)
-            _events.value = DetailEvent.Undoable(R.string.snack_deposit_added) { repository.deleteDeposit(id) }
+            _events.trySend(DetailEvent.Undoable(R.string.snack_deposit_added) { repository.deleteDeposit(id) })
         }
     }
 
     fun addManual(amountCents: Long, note: String, date: LocalDate) {
         viewModelScope.launch {
             val id = repository.addDeposit(goalId, amountCents, DepositType.MANUAL, date, note)
-            _events.value = DetailEvent.Undoable(R.string.snack_deposit_added) { repository.deleteDeposit(id) }
+            _events.trySend(DetailEvent.Undoable(R.string.snack_deposit_added) { repository.deleteDeposit(id) })
         }
     }
 
     fun editDeposit(deposit: Deposit, amountCents: Long, note: String, date: LocalDate) {
         viewModelScope.launch {
             repository.updateDeposit(deposit.id, amountCents, date, note)
-            _events.value = DetailEvent.Message(R.string.snack_deposit_updated)
+            _events.trySend(DetailEvent.Message(R.string.snack_deposit_updated))
         }
     }
 
     fun deleteDeposit(deposit: Deposit) {
         viewModelScope.launch {
             val removed = repository.deleteDeposit(deposit.id) ?: return@launch
-            _events.value = DetailEvent.Undoable(R.string.snack_deposit_deleted) { repository.restoreDeposit(removed) }
+            _events.trySend(DetailEvent.Undoable(R.string.snack_deposit_deleted) { repository.restoreDeposit(removed) })
         }
     }
 
@@ -164,7 +163,7 @@ class GoalDetailViewModel @Inject constructor(
     fun recalculate(newTargetCents: Long, onResult: (RecalculationResult) -> Unit) {
         viewModelScope.launch {
             val result = repository.recalculate(goalId, newTargetCents, state.value.currency)
-            if (result is RecalculationResult.Ok) _events.value = DetailEvent.Message(R.string.snack_recalculated)
+            if (result is RecalculationResult.Ok) _events.trySend(DetailEvent.Message(R.string.snack_recalculated))
             onResult(result)
         }
     }
@@ -172,34 +171,34 @@ class GoalDetailViewModel @Inject constructor(
     fun setArchived(archived: Boolean) {
         viewModelScope.launch {
             if (!archived && !FreeLimits.canCreateGoal(repository.countActive(), isPro)) {
-                _events.value = DetailEvent.NeedsPro(ProFeature.UNLIMITED_GOALS)
+                _events.trySend(DetailEvent.NeedsPro(ProFeature.UNLIMITED_GOALS))
                 return@launch
             }
             repository.setArchived(goalId, archived)
-            _events.value = DetailEvent.Message(if (archived) R.string.snack_archived else R.string.snack_unarchived)
+            _events.trySend(DetailEvent.Message(if (archived) R.string.snack_archived else R.string.snack_unarchived))
         }
     }
 
     fun duplicate(copyName: String) {
         viewModelScope.launch {
             if (!FreeLimits.canCreateGoal(repository.countActive(), isPro)) {
-                _events.value = DetailEvent.NeedsPro(ProFeature.UNLIMITED_GOALS)
+                _events.trySend(DetailEvent.NeedsPro(ProFeature.UNLIMITED_GOALS))
                 return@launch
             }
             val id = repository.duplicate(goalId, copyName) ?: return@launch
-            _events.value = DetailEvent.Duplicated(id)
+            _events.trySend(DetailEvent.Duplicated(id))
         }
     }
 
     fun delete() {
         viewModelScope.launch {
             repository.delete(goalId)
-            _events.value = DetailEvent.Deleted
+            _events.trySend(DetailEvent.Deleted)
         }
     }
 
     fun requirePro(feature: ProFeature): Boolean {
-        if (!isPro) _events.value = DetailEvent.NeedsPro(feature)
+        if (!isPro) _events.trySend(DetailEvent.NeedsPro(feature))
         return isPro
     }
 
@@ -208,7 +207,7 @@ class GoalDetailViewModel @Inject constructor(
         viewModelScope.launch {
             repository.addSchedule(goalId, amountCents, frequency, start, note)
             repository.processSchedules()
-            _events.value = DetailEvent.Message(R.string.snack_schedule_saved)
+            _events.trySend(DetailEvent.Message(R.string.snack_schedule_saved))
         }
     }
 
@@ -217,7 +216,7 @@ class GoalDetailViewModel @Inject constructor(
         viewModelScope.launch {
             repository.updateSchedule(id, amountCents, frequency, start, note)
             repository.processSchedules()
-            _events.value = DetailEvent.Message(R.string.snack_schedule_saved)
+            _events.trySend(DetailEvent.Message(R.string.snack_schedule_saved))
         }
     }
 

@@ -97,7 +97,6 @@ private enum class Picker { NONE, CURRENCY, THEME, LANGUAGE, REMINDER_DAYS }
 @Composable
 fun SettingsScreen(onBack: () -> Unit, onOpenPro: (String) -> Unit, onOpenAbout: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val event by viewModel.events.collectAsStateWithLifecycle()
     val colors = LocalAhorroColors.current
     val context = LocalContext.current
     val activity = context as? Activity
@@ -118,13 +117,16 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: (String) -> Unit, onOpenAbout:
         if (!granted) scope.launch { snackbar.showSnackbar(context.getString(R.string.reminders_permission_denied)) }
     }
 
-    LaunchedEffect(event) {
-        val e = event ?: return@LaunchedEffect
-        viewModel.consumeEvent()
-        when (e) {
-            is SettingsEvent.Message -> snackbar.showSnackbar(context.getString(e.message))
-            is SettingsEvent.NeedsPro -> onOpenPro(e.feature.name)
-            is SettingsEvent.ConfirmImport -> pendingImport = e
+    LaunchedEffect(Unit) {
+        viewModel.events.collect { e ->
+            when (e) {
+                is SettingsEvent.Message -> launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(context.getString(e.message))
+                }
+                is SettingsEvent.NeedsPro -> onOpenPro(e.feature.name)
+                is SettingsEvent.ConfirmImport -> pendingImport = e
+            }
         }
     }
 
