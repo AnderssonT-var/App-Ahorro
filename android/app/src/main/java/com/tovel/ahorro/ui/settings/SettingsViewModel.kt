@@ -1,0 +1,171 @@
+package com.tovel.ahorro.ui.settings
+
+import android.content.ContentResolver
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.tovel.ahorro.R
+import com.tovel.ahorro.ads.AdsController
+import com.tovel.ahorro.billing.BillingRepository
+import com.tovel.ahorro.billing.RestoreResult
+import com.tovel.ahorro.core.TimeProvider
+import com.tovel.ahorro.data.GoalRepository
+import com.tovel.ahorro.data.backup.BackupCodec
+import com.tovel.ahorro.data.backup.BackupResult
+import com.tovel.ahorro.data.settings.AppSettings
+import com.tovel.ahorro.data.settings.SettingsStore
+import com.tovel.ahorro.data.settings.ThemeMode
+import com.tovel.ahorro.domain.AppCurrency
+import com.tovel.ahorro.domain.Goal
+import com.tovel.ahorro.domain.ProFeature
+import com.tovel.ahorro.work.WorkScheduler
+import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import javax.inject.Inject
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+data class SettingsState(
+    val settings: AppSettings = AppSettings(),
+    val isPro: Boolean = false,
+    val privacyOptionsRequired: Boolean = false,
+)
+
+sealed interface SettingsEvent {
+    data class Message(val message: Int) : SettingsEvent
+    data class NeedsPro(val feature: ProFeature) : SettingsEvent
+    data class ConfirmImport(val goals: Int, val payload: BackupResult.Valid) : SettingsEvent
+}
+
+@HiltViewModel
+class SettingsViewModel @Inject constructor(
+    private val settings: SettingsStore,
+    private val billing: BillingRepository,
+    private val repository: GoalRepository,
+    private val work: WorkScheduler,
+    private val time: TimeProvider,
+    ads: AdsController,
+) : ViewModel() {
+    val state: StateFlow<SettingsState> = combine(settings.settings, billing.isPro, ads.privacyOptionsRequired) { s, pro, privacy ->
+        SettingsState(s, pro || s.proCached, privacy)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
+
+    private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
+    val events: Flow<SettingsEvent> = _events.receiveAsFlow()
+
+    private fun requirePro(feature: ProFeature): Boolean {
+        val pro = state.value.isPro
+        if (!pro) _events.trySend(SettingsEvent.NeedsPro(feature))
+        return pro
+    }
+
+    fun setCurrency(currency: AppCurrency) = viewModelScope.launch { settings.setCurrency(currency) }
+    fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { settings.setThemeMode(mode) }
+
+    fun canEnableBiometric(): Boolean = requirePro(ProFeature.BIOMETRIC)
+
+    fun setBiometric(enabled: Boolean) = viewModelScope.launch { settings.setBiometric(enabled) }
+
+    fun setReminders(enabled: Boolean) = viewModelScope.launch {
+        settings.setReminders(enabled)
+        work.setReminderEnabled(enabled)
+    }
+
+    fun setReminderDays(days: Int) = viewModelScope.launch { settings.setReminderDays(days) }
+
+    fun canBackup(): Boolean = requirePro(ProFeature.BACKUP)
+    fun canPdf(): Boolean = requirePro(ProFeature.PDF)
+
+    suspend fun goalsForPdf(): List<Goal> = repository.allGoals().filter { !it.archived }
+
+    fun today(): LocalDate = time.today()
+
+    fun backupFileName(): String = "ahorro-respaldo-${time.today()}.json"
+
+    fun export(resolver: ContentResolver, uri: Uri) {
+        viewModelScope.launch {
+            val ok = runCatching {
+                val json = BackupCodec.encode(repository.allGoals(), state.value.settings.currency.code, time.now())
+                withContext(Dispatchers.IO) {
+                    resolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) } ?: error("sin flujo")
+                }
+            }.isSuccess
+            _events.trySend(SettingsEvent.Message(if (ok) R.string.backup_export_ok else R.string.backup_export_error))
+        }
+    }
+
+    fun readImport(resolver: ContentResolver, uri: Uri) {
+        viewModelScope.launch {
+            val text = withContext(Dispatchers.IO) {
+                runCatching {
+                    resolver.openInputStream(uri)?.use { input ->
+                        val bytes = input.readNBytesCompat(MAX_BACKUP_BYTES + 1)
+                        if (bytes.size > MAX_BACKUP_BYTES) null else String(bytes, Charsets.UTF_8)
+                    }
+                }.getOrNull()
+            }
+            if (text == null) {
+                _events.trySend(SettingsEvent.Message(R.string.backup_import_invalid))
+                return@launch
+            }
+            when (val result = withContext(Dispatchers.Default) { BackupCodec.decode(text) }) {
+                is BackupResult.Valid -> _events.trySend(SettingsEvent.ConfirmImport(result.goals.size, result))
+                is BackupResult.Invalid -> _events.trySend(
+                    SettingsEvent.Message(
+                        when (result.reason) {
+                            BackupResult.Reason.NEWER_VERSION -> R.string.backup_import_newer
+                            BackupResult.Reason.WRONG_APP -> R.string.backup_import_wrong_app
+                            else -> R.string.backup_import_invalid
+                        },
+                    ),
+                )
+            }
+        }
+    }
+
+    fun confirmImport(payload: BackupResult.Valid) {
+        viewModelScope.launch {
+            repository.replaceAll(payload.goals)
+            settings.setCurrency(AppCurrency.fromCode(payload.currency))
+            _events.trySend(SettingsEvent.Message(R.string.backup_import_ok))
+        }
+    }
+
+    fun restorePurchase() {
+        viewModelScope.launch {
+            val message = when (billing.restore()) {
+                RestoreResult.RESTORED -> R.string.pro_restored
+                RestoreResult.NOTHING_TO_RESTORE -> R.string.pro_nothing_to_restore
+                RestoreResult.PENDING -> R.string.pro_pending
+                RestoreResult.OFFLINE -> R.string.pro_offline
+                RestoreResult.ERROR -> R.string.pro_error
+            }
+            _events.trySend(SettingsEvent.Message(message))
+        }
+    }
+
+    companion object {
+        const val MAX_BACKUP_BYTES = 20 * 1024 * 1024
+    }
+}
+
+private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    var total = 0
+    while (total < limit) {
+        val read = read(buffer, 0, minOf(buffer.size, limit - total))
+        if (read < 0) break
+        out.write(buffer, 0, read)
+        total += read
+    }
+    return out.toByteArray()
+}

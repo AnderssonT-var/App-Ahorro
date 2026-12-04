@@ -1,0 +1,5 @@
+# Perfil inicial (Baseline Profile) de Ahorro.
+# Reglas amplias para el código de la app; Compose, Room y AndroidX traen sus propios perfiles.
+# En la Mac se reemplaza por uno generado con: ./gradlew :app:generateReleaseBaselineProfile
+HSPLcom/tovel/ahorro/**->**(**)**
+Lcom/tovel/ahorro/**;

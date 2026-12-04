@@ -1,0 +1,51 @@
+package com.tovel.ahorro
+
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tovel.ahorro.ads.AdsController
+import com.tovel.ahorro.ui.AhorroRoot
+import com.tovel.ahorro.ui.MainViewModel
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+
+@AndroidEntryPoint
+class MainActivity : AppCompatActivity() {
+    private val viewModel: MainViewModel by viewModels()
+
+    @Inject lateinit var ads: AdsController
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        val splash = installSplashScreen()
+        super.onCreate(savedInstanceState)
+        splash.setKeepOnScreenCondition { viewModel.state.value == null }
+        enableEdgeToEdge()
+        setContent {
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            val current = state
+            if (current != null) {
+                // El consentimiento UMP se pide antes de cargar cualquier anuncio y nunca a usuarios Pro.
+                LaunchedEffect(current.onboardingDone, current.isPro) {
+                    if (current.onboardingDone && !current.isPro) ads.gatherConsent(this@MainActivity)
+                }
+                AhorroRoot(state = current, viewModel = viewModel)
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.onForeground()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) viewModel.onBackground()
+    }
+}

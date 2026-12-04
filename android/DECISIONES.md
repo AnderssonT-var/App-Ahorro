@@ -1,0 +1,64 @@
+# Decisiones de Ahorro Android
+
+Decisiones tomadas sin consultar, con su motivo. Fecha: 4 de diciembre de 2026.
+
+## Entorno y versiones
+1. **compileSdk 37.2 y targetSdk 36.** Google Play exige hoy targetSdk 36 (Android 16) para apps nuevas desde el 31 de agosto de 2026. Las versiones estables actuales de AndroidX (core 1.19, Compose BOM 2026.12) exigen compilar contra Android 37.1 o más. compileSdk no lo restringe Play y no cambia el comportamiento de la app; targetSdk sí, y queda en 36.
+2. **Kotlin 2.4.21 (no 2.5.0).** Hilt 2.61 todavía no lee los metadatos de Kotlin 2.5; con 2.4.21 todo el stack compila.
+3. **AGP 9.5.3 con Kotlin integrado** (sin el plugin `kotlin-android`), Gradle 9.9.3, KSP 2.3.15. Todas las versiones fijas en `gradle/libs.versions.toml`.
+4. Se compiló y probó en la nube con JDK 21; el proyecto apunta a Java 17, así que Android Studio en la Mac lo abre sin cambios.
+
+## Dinero
+5. Todo el dinero en centavos (`Long`), también en monedas sin decimales (1 peso chileno = 100 internos). Así el modelo es igual para las 8 monedas.
+6. **COP, ARS y CLP se muestran sin decimales** (en la práctica no se usan centavos). USD, MXN, EUR, PEN y GTQ con 2.
+7. Los depósitos rápidos son +5, +10, +20 en USD/EUR/PEN/GTQ; se escalan por moneda (MXN ×10, COP/ARS/CLP ×1000) para que tengan sentido. Las metas sugeridas de las plantillas se escalan igual.
+8. Monto máximo por entrada: 100 000 millones de unidades. Evita desbordes y sigue cubriendo "montos enormes".
+
+## Tablas
+9. Plantillas: 52 semanas (1..52 = 1 378), 100 sobres (1..100 = 5 050), 365 días (0,01..3,65 = 667,95) y meta libre. Cualquiera puede cambiar a patrón variado, monto y número de casillas.
+10. Tabla secuencial libre igual que en iPhone: $1, $2, $3… y el resto como casilla aparte. Si pasa de 365 casillas, se reparten 365 casillas proporcionales a 1..365.
+11. Patrón variado: pesos fijos (2, 4, 1, 4, 2, 6, 3, 4…) con paso "redondo" y reparto por mayor residuo; orden mezclado con semilla fija (siempre igual). Suma exacta garantizada y sin ceros; si sobra algo que no es redondo, va a la casilla más grande.
+12. Máximo 365 casillas por meta.
+13. **Recalcular** redistribuye solo las casillas pendientes para que sumen exactamente "meta nueva − ahorrado". No se permite una meta menor que lo ahorrado. A diferencia de iPhone, los depósitos manuales/rápidos/programados **no** cambian las casillas: así el reto de 52 semanas conserva "semana n = n". Cuentan para el progreso; la meta se completa por dinero.
+
+## Racha y planificación
+14. La racha cuenta días locales consecutivos con ahorro y sigue viva si el último día fue hoy o ayer (el día de hoy aún no termina). Cada depósito guarda su día local al registrarse; cambiar de zona horaria no mueve días guardados.
+15. Ritmo semanal: lo que falta entre las semanas que quedan (hoy incluido), redondeado hacia arriba.
+16. Depósitos programados: la ocurrencia n siempre cae en inicio + n semanas/meses (sin deriva 31 → 28 → 28). Se identifican por índice, así nunca se duplican. Al crear un programa con fecha pasada no se cobran fechas atrasadas.
+17. Recordatorio inteligente: aviso a partir de las 19:00 si lleva X días sin ahorrar (1, 2, 3, 5 o 7; por defecto 2), máximo uno al día.
+
+## Diseño y accesibilidad
+18. Paleta tomada de la app de iPhone. Para cumplir contraste AA (4,5:1) se oscurecieron un poco el gris de textos secundarios (#74777B → #63666A) y los tonos de los temas Océano, Amanecer, Baya, Ámbar y Grafito cuando se usan como texto en modo claro. Los textos blancos van siempre sobre el tono profundo de cada tema (≥ 7,5:1).
+19. Íconos: Material Symbols Rounded (licencia Apache 2.0) convertidos a vectores; solo los que se usan.
+20. Ícono de la app: diseño original (tabla de 3×3 casillas, seis marcadas) sobre degradado salvia; mismo dibujo como ícono monocromático.
+21. Animaciones de 150–300 ms; con "quitar animaciones" del sistema se desactivan (hitos, transiciones, barras).
+22. Tablets: el contenido se centra con un ancho máximo de 720 dp.
+23. Los diálogos con campos de texto usan ancho fijo: con el ancho por defecto de la plataforma, un campo a todo el ancho entraba en un ciclo de medida (hallado por las pruebas).
+
+## Gratis y Pro
+24. Gratis: 2 metas activas (las archivadas no cuentan; desarchivar o duplicar cuenta como crear). Temas gratis: Salvia y Océano.
+25. Si se pierde Pro (reembolso), nada se borra: las metas siguen, pero no se crean más de 2 activas, los programados se pausan, el bloqueo deja de exigirse y el widget muestra un aviso.
+26. Pro se guarda en caché local (DataStore) y se revalida con queryPurchases al abrir la app y al abrir la pantalla Pro. Sin conexión se mantiene el valor en caché. Una compra pendiente nunca concede Pro.
+27. La lógica de compra (reconocer, pendiente, conceder, revocar) es una función pura (`PurchaseLogic`) probada por separado; la conexión con Play queda en `PlayBillingRepository`.
+28. AdMob: en debug siempre IDs de prueba de Google. En release se leen de `ads.properties` (fuera de git); si falta, se usan los de prueba y Gradle avisa. Nunca hay IDs reales en el repositorio.
+29. El banner solo se carga después del consentimiento UMP y nunca para usuarios Pro. Si UMP lo exige (por ejemplo, en la UE), en Ajustes aparece "Opciones de privacidad de anuncios".
+30. Se quitó el servicio en primer plano que agrega WorkManager (la app no lo usa) para no tener que declararlo en Play.
+
+## Datos y respaldo
+31. Respaldo JSON con `app`, `version` y montos en centavos. Al importar se valida todo antes de tocar la base y se **reemplazan** los datos (con confirmación). Las fotos de portada no viajan en el respaldo (para que el archivo sea liviano); el resto sí.
+32. La copia automática de Android (cuenta de Google del usuario) incluye metas, ajustes y portadas. No es un servidor de Tovel: la app no envía datos a ningún lado.
+33. Room versión 2 con una migración real 1 → 2 (hitos vistos y nota en programados) probada con MigrationTestHelper. Los esquemas se exportan en `app/schemas/`.
+34. Respaldo e idioma: el idioma se elige por app (Ajustes → Idioma) con AppCompat; en Android 13+ también desde los ajustes del sistema.
+
+## Pruebas
+35. Las pruebas de interfaz Compose corren con Robolectric (en la JVM, sin emulador) para poder ejecutarlas aquí. Robolectric no implementa PdfDocument: el PDF se dibuja sobre una interfaz `ReportDocument` y en pruebas se usa un documento que registra páginas y textos.
+36. No hay emulador en la nube (sin virtualización), así que el recorrido manual y el Baseline Profile se generan en la Mac (ver COMPILAR-EN-LA-MAC.md). Se incluye un perfil inicial en `app/src/main/baseline-prof.txt`.
+
+## Pulido final y capturas (4 dic 2026)
+37. Capturas sin emulador: Roborazzi dibuja cada pantalla en Robolectric (gráficos nativos) con datos de ejemplo. `./gradlew :app:testDebugUnitTest --tests '*ScreenshotTour*' -Pcapturas` deja 68 imágenes en `capturas/` (fuera de git); las 8 de cada idioma para Play se copian a `entrega/capturas-play/`. Sin `-Pcapturas` las pruebas corren igual pero no escriben imágenes.
+38. Montos compactos: en botones rápidos, casillas y widget se omiten los centavos cuando el monto es entero ("$25" en vez de "$25,00") para que no se partan; en totales, historial y PDF se mantienen los dos decimales.
+39. Tablet: en pantallas de 840 dp o más el detalle va en dos columnas y el inicio en cuadrícula adaptable (tarjetas de 340 dp mínimo), con ancho máximo para que no se estire.
+40. Letra grande: con escala de fuente de 1,5 o más, los botones rápidos y las estadísticas del detalle pasan de fila a columna; la portada crece con el ancho para que el texto no se corte.
+41. Historial y PDF muestran "Casilla N" en vez de un genérico "Casilla marcada".
+42. El widget usa los colores del tema de la meta (claro y oscuro) en vez de los del sistema, para que se parezca a la app.
+43. El logo de "Acerca de" se arma apilando las dos capas del ícono adaptativo (un layer-list hacía fallar `painterResource`).
