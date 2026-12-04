@@ -18,6 +18,10 @@ import com.tovel.ahorro.data.settings.ThemeMode
 import com.tovel.ahorro.domain.AppCurrency
 import com.tovel.ahorro.domain.Goal
 import com.tovel.ahorro.domain.ProFeature
+import com.tovel.ahorro.domain.SharedRules
+import com.tovel.ahorro.shared.SharedException
+import com.tovel.ahorro.shared.SharedGoalsRepository
+import com.tovel.ahorro.ui.shared.sharedErrorRes
 import com.tovel.ahorro.work.WorkScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -37,6 +41,7 @@ data class SettingsState(
     val settings: AppSettings = AppSettings(),
     val isPro: Boolean = false,
     val privacyOptionsRequired: Boolean = false,
+    val sharedAvailable: Boolean = false,
 )
 
 sealed interface SettingsEvent {
@@ -53,9 +58,10 @@ class SettingsViewModel @Inject constructor(
     private val work: WorkScheduler,
     private val time: TimeProvider,
     ads: AdsController,
+    private val shared: SharedGoalsRepository,
 ) : ViewModel() {
     val state: StateFlow<SettingsState> = combine(settings.settings, billing.isPro, ads.privacyOptionsRequired) { s, pro, privacy ->
-        SettingsState(s, pro || s.proCached, privacy)
+        SettingsState(s, pro || s.proCached, privacy, shared.isAvailable)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsState())
 
     private val _events = Channel<SettingsEvent>(Channel.BUFFERED)
@@ -65,6 +71,29 @@ class SettingsViewModel @Inject constructor(
         val pro = state.value.isPro
         if (!pro) _events.trySend(SettingsEvent.NeedsPro(feature))
         return pro
+    }
+
+    /** Cambia el nombre local y, si ya participa en metas compartidas, también en ellas. */
+    fun setSharedName(name: String) = viewModelScope.launch {
+        val clean = SharedRules.cleanName(name) ?: return@launch
+        val hadName = settings.current().sharedName != null
+        try {
+            if (hadName) shared.rename(clean)
+            settings.setSharedName(clean)
+            _events.send(SettingsEvent.Message(R.string.settings_shared_name_saved))
+        } catch (e: SharedException) {
+            _events.send(SettingsEvent.Message(sharedErrorRes(e.error)))
+        }
+    }
+
+    fun deleteSharedData() = viewModelScope.launch {
+        try {
+            shared.deleteAllMyData()
+            work.setSharedWatch(false)
+            _events.send(SettingsEvent.Message(R.string.settings_shared_deleted))
+        } catch (e: SharedException) {
+            _events.send(SettingsEvent.Message(sharedErrorRes(e.error)))
+        }
     }
 
     fun setCurrency(currency: AppCurrency) = viewModelScope.launch { settings.setCurrency(currency) }

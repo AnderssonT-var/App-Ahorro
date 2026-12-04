@@ -40,6 +40,8 @@ class FakeSettingsStore(initial: AppSettings = AppSettings(currency = AppCurrenc
     override suspend fun setLastReminderDay(day: LocalDate) = state.update { it.copy(lastReminderDay = day) }
     override suspend fun setProCached(isPro: Boolean) = state.update { it.copy(proCached = isPro) }
     override suspend fun incrementLaunchCount() = state.update { it.copy(launchCount = it.launchCount + 1) }
+    override suspend fun setSharedName(name: String) = state.update { it.copy(sharedName = name) }
+    override suspend fun setSharedSeenAt(epochMillis: Long) = state.update { it.copy(sharedSeenAt = epochMillis) }
 }
 
 class CountingWidgetUpdater : WidgetUpdater {
@@ -60,4 +62,5 @@ class FakeWorkScheduler : WorkScheduler {
     override fun setReminderEnabled(enabled: Boolean) {
         reminderEnabled = enabled
     }
+    override fun setSharedWatch(enabled: Boolean) = Unit
 }

@@ -128,6 +128,7 @@ private val FEATURES = listOf(
     FeatureRow(ProFeature.PDF, R.drawable.ic_picture_as_pdf, R.string.pro_feature_pdf),
     FeatureRow(ProFeature.BIOMETRIC, R.drawable.ic_fingerprint, R.string.pro_feature_biometric),
     FeatureRow(ProFeature.SCHEDULED, R.drawable.ic_event_repeat, R.string.pro_feature_scheduled),
+    FeatureRow(ProFeature.SHARED_GOALS, R.drawable.ic_group, R.string.pro_feature_shared),
     FeatureRow(ProFeature.BACKUP, R.drawable.ic_upload, R.string.pro_feature_backup),
     FeatureRow(ProFeature.NO_ADS, R.drawable.ic_check_circle, R.string.pro_feature_no_ads),
 )

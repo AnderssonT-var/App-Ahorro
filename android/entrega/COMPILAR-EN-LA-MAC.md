@@ -91,6 +91,10 @@ TXT
 
 Sin este archivo el release usa los IDs **de prueba** de Google (Gradle lo avisa con "ads.properties no existe"). Las versiones debug siempre usan los de prueba, así nunca tocas anuncios reales mientras pruebas.
 
+## 4b. Metas compartidas (Firebase)
+
+Para que aparezcan las metas compartidas, crea el proyecto de Firebase y el archivo `firebase.properties` siguiendo **[FIREBASE.md](FIREBASE.md)** (unos 10 minutos). Sin ese archivo la app compila igual y la sección queda oculta.
+
 ## 5. Correr todas las pruebas
 
 ```bash

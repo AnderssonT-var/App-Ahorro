@@ -14,7 +14,10 @@ import com.tovel.ahorro.di.AdsModule
 import com.tovel.ahorro.di.BillingModule
 import com.tovel.ahorro.di.CoreModule
 import com.tovel.ahorro.di.DatabaseModule
+import com.tovel.ahorro.di.SharedModule
 import com.tovel.ahorro.di.SystemModule
+import com.tovel.ahorro.shared.FakeSharedGoalsRepository
+import com.tovel.ahorro.shared.SharedGoalsRepository
 import com.tovel.ahorro.work.WorkScheduler
 import dagger.Binds
 import dagger.Module
@@ -63,6 +66,17 @@ object TestBillingModule {
 }
 
 @Module
+@TestInstallIn(components = [SingletonComponent::class], replaces = [SharedModule::class])
+object TestSharedModule {
+    @Provides
+    @Singleton
+    fun fake(time: FakeTime): FakeSharedGoalsRepository = FakeSharedGoalsRepository(clock = { time.now() })
+
+    @Provides
+    fun shared(fake: FakeSharedGoalsRepository): SharedGoalsRepository = fake
+}
+
+@Module
 @TestInstallIn(components = [SingletonComponent::class], replaces = [AdsModule::class])
 object TestAdsModule {
     @Provides
@@ -93,4 +107,5 @@ class InjectableWorkScheduler @javax.inject.Inject constructor() : WorkScheduler
     override fun setReminderEnabled(enabled: Boolean) {
         reminderEnabled = enabled
     }
+    override fun setSharedWatch(enabled: Boolean) = Unit
 }

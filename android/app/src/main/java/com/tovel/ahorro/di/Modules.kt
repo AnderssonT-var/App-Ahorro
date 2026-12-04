@@ -14,6 +14,8 @@ import com.tovel.ahorro.data.db.ALL_MIGRATIONS
 import com.tovel.ahorro.data.db.AhorroDatabase
 import com.tovel.ahorro.data.settings.SettingsRepository
 import com.tovel.ahorro.data.settings.SettingsStore
+import com.tovel.ahorro.shared.FirebaseSharedGoalsRepository
+import com.tovel.ahorro.shared.SharedGoalsRepository
 import com.tovel.ahorro.widget.GlanceWidgetUpdater
 import com.tovel.ahorro.work.WorkManagerScheduler
 import com.tovel.ahorro.work.WorkScheduler
@@ -80,4 +82,11 @@ abstract class SystemModule {
 
     @Binds
     abstract fun workScheduler(impl: WorkManagerScheduler): WorkScheduler
+}
+
+@Module
+@InstallIn(SingletonComponent::class)
+abstract class SharedModule {
+    @Binds
+    abstract fun shared(impl: FirebaseSharedGoalsRepository): SharedGoalsRepository
 }

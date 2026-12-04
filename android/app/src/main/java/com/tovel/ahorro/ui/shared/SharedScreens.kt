@@ -1,0 +1,1054 @@
+package com.tovel.ahorro.ui.shared
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.tovel.ahorro.R
+import com.tovel.ahorro.domain.AppCurrency
+import com.tovel.ahorro.domain.Contribution
+import com.tovel.ahorro.domain.GoalIcon
+import com.tovel.ahorro.domain.GoalTheme
+import com.tovel.ahorro.domain.InviteCode
+import com.tovel.ahorro.domain.MemberRole
+import com.tovel.ahorro.domain.MemberTotal
+import com.tovel.ahorro.domain.MoneyFormatter
+import com.tovel.ahorro.domain.MoneyParser
+import com.tovel.ahorro.domain.SharedGoal
+import com.tovel.ahorro.domain.SharedRules
+import com.tovel.ahorro.ui.components.AhorroCard
+import com.tovel.ahorro.ui.components.AppIcon
+import com.tovel.ahorro.ui.components.ConfirmDialog
+import com.tovel.ahorro.ui.components.EmptyState
+import com.tovel.ahorro.ui.components.GoalBadge
+import com.tovel.ahorro.ui.components.GoalProgressBar
+import com.tovel.ahorro.ui.components.MoneyField
+import com.tovel.ahorro.ui.components.SectionLabel
+import com.tovel.ahorro.ui.components.contentWidth
+import com.tovel.ahorro.ui.components.dialogWidth
+import com.tovel.ahorro.ui.components.iconRes
+import com.tovel.ahorro.ui.components.themeNameRes
+import com.tovel.ahorro.ui.theme.GoalPalette
+import com.tovel.ahorro.ui.theme.LocalAhorroColors
+import com.tovel.ahorro.ui.theme.LocalReduceMotion
+import com.tovel.ahorro.ui.theme.Motion
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.Locale
+import kotlinx.coroutines.launch
+
+private val QUICK_AMOUNTS = listOf(500L, 1_000L, 2_000L)
+
+// ================================================================ Inicio
+
+@Composable
+fun SharedGoalCard(goal: SharedGoal, myUid: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = LocalAhorroColors.current
+    val palette = GoalPalette.of(goal.theme)
+    val members = goal.members.size
+    val subtitle = if (goal.isModerator(myUid)) {
+        stringResource(R.string.shared_card_you_moderate, members)
+    } else {
+        stringResource(R.string.shared_card_members, members, goal.moderator?.name ?: "—")
+    }
+    Surface(
+        modifier = modifier.fillMaxWidth().clip(
+            MaterialTheme.shapes.large,
+        ).clickable(onClick = onClick).testTag("shared_card_${goal.name}"),
+        shape = MaterialTheme.shapes.large,
+        color = colors.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, colors.border),
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box {
+                    GoalBadge(goal.icon, goal.theme, size = 42.dp)
+                    Box(
+                        Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape).background(colors.surface).padding(2.dp)
+                            .clip(CircleShape).background(palette.deep),
+                        contentAlignment = Alignment.Center,
+                    ) { AppIcon(R.drawable.ic_group, contentDescription = null, tint = Color.White, modifier = Modifier.size(12.dp)) }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        goal.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.text,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                }
+                Text("${goal.percent}%", style = MaterialTheme.typography.titleMedium, color = palette.accent(colors.isDark))
+            }
+            Spacer(Modifier.height(12.dp))
+            GoalProgressBar(goal.progress, palette.accent(colors.isDark))
+            Spacer(Modifier.height(10.dp))
+            Text(
+                stringResource(
+                    R.string.goal_saved_of,
+                    MoneyFormatter.format(goal.savedCents, goal.currency),
+                    MoneyFormatter.format(goal.targetCents, goal.currency),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.muted,
+            )
+        }
+    }
+}
+
+/** Botones de crear y unirse; con la explicación cuando todavía no hay metas compartidas. */
+@Composable
+fun SharedActions(hasGoals: Boolean, isPro: Boolean, onCreate: () -> Unit, onJoin: () -> Unit) {
+    val colors = LocalAhorroColors.current
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!hasGoals) {
+            AhorroCard {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(48.dp).clip(CircleShape).background(colors.surface2), contentAlignment = Alignment.Center) {
+                        AppIcon(R.drawable.ic_group, contentDescription = null, tint = colors.accent)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.shared_intro_title), style = MaterialTheme.typography.titleMedium, color = colors.text)
+                        Text(stringResource(R.string.shared_intro_body), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                    }
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = onCreate, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("shared_create")) {
+                AppIcon(
+                    R.drawable.ic_add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.shared_create), textAlign = TextAlign.Center)
+                if (!isPro) {
+                    Spacer(Modifier.width(4.dp))
+                    AppIcon(
+                        R.drawable.ic_workspace_premium,
+                        contentDescription = stringResource(R.string.a11y_pro_locked),
+                        tint = colors.accent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            OutlinedButton(onClick = onJoin, modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("shared_join")) {
+                AppIcon(
+                    R.drawable.ic_group_add,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.shared_join), textAlign = TextAlign.Center)
+            }
+        }
+    }
+}
+
+@Composable
+fun JoinSharedDialog(viewModel: SharedJoinViewModel, onDismiss: () -> Unit, onJoined: (String, Boolean) -> Unit) {
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val needsName by viewModel.needsName.collectAsStateWithLifecycle()
+    var code by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var error by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(Unit) {
+        viewModel.resultFlow.collect { r ->
+            when (r) {
+                is JoinUiResult.Joined -> onJoined(r.goalId, r.already)
+                is JoinUiResult.Failed -> error = r.message
+            }
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.dialogWidth(),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        icon = { AppIcon(R.drawable.ic_group_add, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        title = { Text(stringResource(R.string.shared_join_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.shared_join_body))
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { v ->
+                        code = v.uppercase().filter { it.isLetterOrDigit() || it == '-' || it == ' ' }.take(8)
+                        error = null
+                    },
+                    label = { Text(stringResource(R.string.shared_join_code)) },
+                    placeholder = { Text("K7Q-29P") },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace, letterSpacing = 2.sp),
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
+                    modifier = Modifier.fillMaxWidth().testTag("join_code"),
+                )
+                if (needsName) {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = {
+                            name = it.take(SharedRules.MAX_NAME)
+                            error = null
+                        },
+                        label = { Text(stringResource(R.string.shared_your_name)) },
+                        supportingText = { Text(stringResource(R.string.shared_your_name_hint)) },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth().testTag("join_name"),
+                    )
+                }
+                error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("join_error")) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { viewModel.join(code, name) }, enabled = !busy, modifier = Modifier.testTag("join_confirm")) {
+                Text(stringResource(R.string.shared_join_button))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+// ================================================================ Crear
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun SharedCreateScreen(onClose: () -> Unit, onCreated: (String) -> Unit, viewModel: SharedCreateViewModel = hiltViewModel()) {
+    val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val colors = LocalAhorroColors.current
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val f = ui.form
+    LaunchedEffect(Unit) {
+        viewModel.eventFlow.collect { e ->
+            when (e) {
+                is SharedCreateEvent.Created -> onCreated(e.goalId)
+                is SharedCreateEvent.Error -> snackbar.showSnackbar(resources.getString(e.message))
+            }
+        }
+    }
+    Scaffold(
+        containerColor = colors.bg,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.shared_create_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onClose, modifier = Modifier.testTag("shared_create_close")) {
+                        AppIcon(R.drawable.ic_close, contentDescription = stringResource(R.string.action_close))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.bg),
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier.fillMaxSize().contentWidth().verticalScroll(rememberScrollState()).imePadding().padding(16.dp)
+                    .testTag("shared_create_form"),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Text(stringResource(R.string.shared_create_body), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                OutlinedTextField(
+                    value = f.name,
+                    onValueChange = viewModel::setName,
+                    label = { Text(stringResource(R.string.shared_goal_name)) },
+                    placeholder = { Text(stringResource(R.string.shared_goal_name_hint)) },
+                    isError = f.nameError,
+                    supportingText = if (f.nameError) {
+                        { Text(stringResource(R.string.shared_error_name)) }
+                    } else {
+                        null
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    modifier = Modifier.fillMaxWidth().testTag("shared_name"),
+                )
+                MoneyField(
+                    value = f.amount,
+                    onValueChange = viewModel::setAmount,
+                    currency = ui.currency,
+                    label = stringResource(R.string.shared_goal_target),
+                    error = if (f.amountError) stringResource(R.string.shared_error_amount) else null,
+                    testTag = "shared_amount",
+                )
+                if (ui.askName) {
+                    OutlinedTextField(
+                        value = f.myName,
+                        onValueChange = viewModel::setMyName,
+                        label = { Text(stringResource(R.string.shared_your_name)) },
+                        isError = f.myNameError,
+                        supportingText = {
+                            Text(stringResource(if (f.myNameError) R.string.shared_error_your_name else R.string.shared_your_name_hint))
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                        modifier = Modifier.fillMaxWidth().testTag("shared_my_name"),
+                    )
+                }
+                SectionLabel(stringResource(R.string.wizard_theme))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GoalTheme.entries.forEach { theme -> ThemeDot(theme, selected = f.theme == theme) { viewModel.setTheme(theme) } }
+                }
+                SectionLabel(stringResource(R.string.wizard_icon))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GoalIcon.pickable.forEach { icon -> IconChoice(icon, f.theme, selected = f.icon == icon) { viewModel.setIcon(icon) } }
+                }
+                Spacer(Modifier.height(4.dp))
+                Button(
+                    onClick = viewModel::create,
+                    enabled = !f.saving,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("shared_create_confirm"),
+                ) { Text(stringResource(R.string.shared_create_button)) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeDot(theme: GoalTheme, selected: Boolean, onClick: () -> Unit) {
+    val colors = LocalAhorroColors.current
+    val name = stringResource(themeNameRes(theme))
+    val state = if (selected) stringResource(R.string.a11y_selected) else ""
+    Box(
+        Modifier.size(52.dp).clip(CircleShape).background(GoalPalette.of(theme).gradient())
+            .border(if (selected) 3.dp else 0.dp, if (selected) colors.text else Color.Transparent, CircleShape)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .semantics {
+                contentDescription = name
+                stateDescription = state
+            }
+            .testTag("shared_theme_${theme.key}"),
+        contentAlignment = Alignment.Center,
+    ) { if (selected) AppIcon(R.drawable.ic_check, contentDescription = null, tint = Color.White) }
+}
+
+@Composable
+private fun IconChoice(icon: GoalIcon, theme: GoalTheme, selected: Boolean, onClick: () -> Unit) {
+    val colors = LocalAhorroColors.current
+    Box(
+        Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (selected) GoalPalette.of(theme).accent(colors.isDark) else colors.surface2)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
+            .testTag("shared_icon_${icon.key}"),
+        contentAlignment = Alignment.Center,
+    ) {
+        AppIcon(
+            iconRes(icon),
+            contentDescription = stringResource(R.string.a11y_icon, icon.key.replace('_', ' ')),
+            tint = if (selected) Color.White else colors.text,
+        )
+    }
+}
+
+// ================================================================ Detalle
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SharedDetailScreen(onBack: () -> Unit, showInviteFirst: Boolean, viewModel: SharedDetailViewModel = hiltViewModel()) {
+    val ui by viewModel.ui.collectAsStateWithLifecycle()
+    val colors = LocalAhorroColors.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val snackbar = remember { SnackbarHostState() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var menu by remember { mutableStateOf(false) }
+    var showContribute by rememberSaveable { mutableStateOf(false) }
+    var showEdit by rememberSaveable { mutableStateOf(false) }
+    var confirmLeave by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<MemberTotal?>(null) }
+    val goal = ui.goal
+
+    LaunchedEffect(Unit) {
+        viewModel.eventFlow.collect { e ->
+            when (e) {
+                is SharedDetailEvent.Contributed -> launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    val currency = viewModel.ui.value.goal?.currency ?: AppCurrency.DEFAULT
+                    val r = snackbar.showSnackbar(
+                        resources.getString(R.string.shared_contributed, MoneyFormatter.format(e.amountCents, currency)),
+                        actionLabel = resources.getString(R.string.action_undo),
+                        duration = SnackbarDuration.Short,
+                    )
+                    if (r == SnackbarResult.ActionPerformed) viewModel.undoContribution(e.contributionId)
+                }
+                is SharedDetailEvent.Message -> launch {
+                    snackbar.currentSnackbarData?.dismiss()
+                    snackbar.showSnackbar(if (e.arg != null) resources.getString(e.message, e.arg) else resources.getString(e.message))
+                }
+                SharedDetailEvent.Closed -> onBack()
+            }
+        }
+    }
+
+    Scaffold(
+        containerColor = colors.bg,
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            TopAppBar(
+                title = { Text(goal?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                navigationIcon = {
+                    IconButton(onClick = onBack, modifier = Modifier.testTag("shared_back")) {
+                        AppIcon(R.drawable.ic_arrow_back, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    if (goal != null) {
+                        Box {
+                            IconButton(onClick = { menu = true }, modifier = Modifier.testTag("shared_menu")) {
+                                AppIcon(R.drawable.ic_more_vert, contentDescription = stringResource(R.string.a11y_more_options))
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                if (ui.isModerator) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.shared_edit)) },
+                                        leadingIcon = { AppIcon(R.drawable.ic_edit, contentDescription = null) },
+                                        onClick = {
+                                            menu = false
+                                            showEdit = true
+                                        },
+                                        modifier = Modifier.testTag("shared_menu_edit"),
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.shared_delete), color = colors.danger) },
+                                        leadingIcon = { AppIcon(R.drawable.ic_delete, contentDescription = null, tint = colors.danger) },
+                                        onClick = {
+                                            menu = false
+                                            confirmDelete = true
+                                        },
+                                        modifier = Modifier.testTag("shared_menu_delete"),
+                                    )
+                                } else {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.shared_leave), color = colors.danger) },
+                                        leadingIcon = { AppIcon(R.drawable.ic_logout, contentDescription = null, tint = colors.danger) },
+                                        onClick = {
+                                            menu = false
+                                            confirmLeave = true
+                                        },
+                                        modifier = Modifier.testTag("shared_menu_leave"),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.bg),
+            )
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+            when {
+                ui.loading -> Unit
+                goal == null -> EmptyState(
+                    icon = R.drawable.ic_group,
+                    title = stringResource(R.string.shared_gone_title),
+                    body = stringResource(R.string.shared_gone_body),
+                    modifier = Modifier.testTag("shared_gone"),
+                ) {
+                    Button(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_back)) }
+                }
+                else -> LazyColumn(
+                    modifier = Modifier.fillMaxSize().contentWidth().testTag("shared_detail_list"),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    item { SharedHeader(goal) }
+                    if (showInviteFirst) {
+                        item {
+                            InviteCard(goal, context, onCopied = {
+                                scope.launch { snackbar.showSnackbar(resources.getString(R.string.shared_invite_copied)) }
+                            })
+                        }
+                    }
+                    item { ContributeCard(goal, onQuick = { viewModel.contribute(it, null) }, onOther = { showContribute = true }) }
+                    item {
+                        MembersCard(goal, ui.myUid, ui.isModerator, onRemove = { removing = it })
+                    }
+                    item { HistoryCard(goal, ui.myUid) }
+                    if (!showInviteFirst) {
+                        item {
+                            InviteCard(goal, context, onCopied = {
+                                scope.launch { snackbar.showSnackbar(resources.getString(R.string.shared_invite_copied)) }
+                            })
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showContribute && goal != null) {
+        ContributeSheet(goal.currency, onDismiss = { showContribute = false }) { cents, note ->
+            showContribute = false
+            viewModel.contribute(cents, note)
+        }
+    }
+    if (showEdit && goal != null) {
+        EditSharedDialog(goal, onDismiss = { showEdit = false }) { name, cents ->
+            showEdit = false
+            viewModel.update(name, cents)
+        }
+    }
+    if (confirmLeave && goal != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.shared_leave_title, goal.name),
+            body = stringResource(R.string.shared_leave_body),
+            confirmLabel = stringResource(R.string.shared_leave),
+            destructive = true,
+            onConfirm = {
+                confirmLeave = false
+                viewModel.leave()
+            },
+            onDismiss = { confirmLeave = false },
+        )
+    }
+    if (confirmDelete && goal != null) {
+        ConfirmDialog(
+            title = stringResource(R.string.shared_delete_title),
+            body = stringResource(R.string.shared_delete_body, goal.name),
+            confirmLabel = stringResource(R.string.shared_delete),
+            destructive = true,
+            onConfirm = {
+                confirmDelete = false
+                viewModel.delete()
+            },
+            onDismiss = { confirmDelete = false },
+        )
+    }
+    removing?.let { m ->
+        ConfirmDialog(
+            title = stringResource(R.string.shared_remove_title, m.name),
+            body = stringResource(R.string.shared_remove_body),
+            confirmLabel = stringResource(R.string.shared_remove_member, m.name),
+            destructive = true,
+            onConfirm = {
+                removing = null
+                viewModel.removeMember(m.uid, m.name)
+            },
+            onDismiss = { removing = null },
+        )
+    }
+}
+
+@Composable
+private fun SharedHeader(goal: SharedGoal) {
+    val palette = GoalPalette.of(goal.theme)
+    Column(
+        Modifier.fillMaxWidth().clip(
+            MaterialTheme.shapes.extraLarge,
+        ).background(palette.gradient()).padding(20.dp).testTag("shared_header"),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.22f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                AppIcon(iconRes(goal.icon), contentDescription = null, tint = Color.White)
+            }
+            Spacer(Modifier.width(12.dp))
+            Row(
+                Modifier.clip(
+                    RoundedCornerShape(10.dp),
+                ).background(Color.Black.copy(alpha = 0.22f)).padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AppIcon(R.drawable.ic_group, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.shared_badge), style = MaterialTheme.typography.labelMedium, color = Color.White)
+            }
+        }
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                "${goal.percent}%",
+                style = MaterialTheme.typography.displaySmall,
+                color = Color.White,
+                modifier = Modifier.testTag("shared_percent"),
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                stringResource(
+                    R.string.goal_saved_of,
+                    MoneyFormatter.format(goal.savedCents, goal.currency),
+                    MoneyFormatter.format(goal.targetCents, goal.currency),
+                ),
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color.White,
+                modifier = Modifier.padding(bottom = 6.dp).testTag("shared_saved"),
+            )
+        }
+        GoalProgressBar(goal.progress, Color.White)
+        Text(
+            if (goal.isCompleted) {
+                stringResource(R.string.goal_completed)
+            } else {
+                stringResource(R.string.shared_remaining, MoneyFormatter.format(goal.remainingCents, goal.currency))
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun InviteCard(goal: SharedGoal, context: Context, onCopied: () -> Unit) {
+    val colors = LocalAhorroColors.current
+    val pretty = InviteCode.pretty(goal.code)
+    val message = stringResource(R.string.shared_invite_message, goal.name, pretty)
+    val chooserTitle = stringResource(R.string.shared_invite_share)
+    AhorroCard(Modifier.testTag("shared_invite")) {
+        SectionLabel(stringResource(R.string.shared_invite_title))
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.shared_invite_body), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        Spacer(Modifier.height(12.dp))
+        Text(
+            pretty,
+            style = MaterialTheme.typography.displaySmall.copy(
+                fontFamily = FontFamily.Monospace,
+                letterSpacing = 4.sp,
+                fontWeight = FontWeight.Bold,
+            ),
+            color = colors.text,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surface2).padding(vertical = 14.dp)
+                .testTag("shared_code"),
+        )
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Button(
+                onClick = {
+                    val send = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, message)
+                    }
+                    runCatching { context.startActivity(Intent.createChooser(send, chooserTitle)) }
+                },
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("shared_share"),
+            ) {
+                AppIcon(
+                    R.drawable.ic_share,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.shared_invite_share))
+            }
+            OutlinedButton(
+                onClick = {
+                    val clipboard = context.getSystemService(ClipboardManager::class.java)
+                    clipboard?.setPrimaryClip(ClipData.newPlainText("Ahorro", goal.code))
+                    onCopied()
+                },
+                modifier = Modifier.heightIn(min = 48.dp).testTag("shared_copy"),
+            ) {
+                AppIcon(
+                    R.drawable.ic_content_copy,
+                    contentDescription = stringResource(R.string.shared_invite_copy),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContributeCard(goal: SharedGoal, onQuick: (Long) -> Unit, onOther: () -> Unit) {
+    val palette = GoalPalette.of(goal.theme)
+    val colors = LocalAhorroColors.current
+    AhorroCard(Modifier.testTag("shared_contribute_card")) {
+        SectionLabel(stringResource(R.string.shared_contribute))
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            QUICK_AMOUNTS.forEach { cents ->
+                OutlinedButton(
+                    onClick = { onQuick(cents) },
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("shared_quick_$cents"),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, palette.accent(colors.isDark)),
+                    contentPadding = PaddingValues(horizontal = 4.dp),
+                ) { Text("+" + MoneyFormatter.formatCompact(cents, goal.currency), color = palette.accent(colors.isDark), maxLines = 1) }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Button(onClick = onOther, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("shared_contribute_other")) {
+            Text(stringResource(R.string.shared_contribute_other))
+        }
+    }
+}
+
+@Composable
+private fun Avatar(name: String, color: Color, size: Int = 40) {
+    Box(Modifier.size(size.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+        Text(
+            name.trim().firstOrNull()?.uppercase() ?: "?",
+            style = MaterialTheme.typography.titleMedium,
+            color = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun MembersCard(goal: SharedGoal, myUid: String?, isModerator: Boolean, onRemove: (MemberTotal) -> Unit) {
+    val colors = LocalAhorroColors.current
+    val palette = GoalPalette.of(goal.theme)
+    val totals = goal.totalsByMember().filter { it.stillMember }
+    AhorroCard(Modifier.testTag("shared_members"), padding = PaddingValues(vertical = 14.dp)) {
+        Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            SectionLabel(stringResource(R.string.shared_members), Modifier.weight(1f))
+            Text("${goal.members.size}", style = MaterialTheme.typography.labelLarge, color = colors.muted)
+        }
+        Spacer(Modifier.height(6.dp))
+        totals.forEach { m ->
+            val isMe = m.uid == myUid
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 18.dp, vertical = 6.dp).testTag("member_${m.name}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Avatar(m.name, if (m.role == MemberRole.MODERATOR) palette.deep else palette.tint)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            if (isMe) "${m.name} (${stringResource(R.string.shared_you)})" else m.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (m.role == MemberRole.MODERATOR) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(R.string.shared_role_moderator),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color.White,
+                                modifier = Modifier.clip(
+                                    RoundedCornerShape(6.dp),
+                                ).background(palette.deep).padding(horizontal = 6.dp, vertical = 2.dp)
+                                    .testTag("moderator_badge"),
+                            )
+                        }
+                    }
+                    Text(
+                        if (m.count == 0) {
+                            stringResource(R.string.shared_member_none)
+                        } else {
+                            stringResource(
+                                R.string.shared_member_total,
+                                MoneyFormatter.format(m.totalCents, goal.currency),
+                                pluralStringResource(R.plurals.shared_contributions_count, m.count, m.count),
+                            )
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.muted,
+                    )
+                }
+                if (isModerator && !isMe) {
+                    IconButton(onClick = { onRemove(m) }, modifier = Modifier.testTag("remove_${m.name}")) {
+                        AppIcon(
+                            R.drawable.ic_person_remove,
+                            contentDescription = stringResource(R.string.shared_remove_member, m.name),
+                            tint = colors.muted,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HistoryCard(goal: SharedGoal, myUid: String?) {
+    val colors = LocalAhorroColors.current
+    val palette = GoalPalette.of(goal.theme)
+    val reduce = LocalReduceMotion.current
+    var expanded by rememberSaveable(goal.id) { mutableStateOf(setOf<String>()) }
+    val totals = goal.totalsByMember().filter { it.count > 0 }
+    AhorroCard(Modifier.testTag("shared_history"), padding = PaddingValues(vertical = 14.dp)) {
+        SectionLabel(stringResource(R.string.shared_history), Modifier.padding(horizontal = 18.dp))
+        Spacer(Modifier.height(6.dp))
+        if (totals.isEmpty()) {
+            Text(
+                stringResource(R.string.shared_history_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.muted,
+                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+            )
+        }
+        totals.forEachIndexed { index, m ->
+            if (index > 0) HorizontalDivider(Modifier.padding(horizontal = 18.dp), color = colors.border)
+            val open = m.uid in expanded
+            Column(Modifier.animateContentSize(tween(if (reduce) 0 else Motion.MEDIUM))) {
+                val expandLabel = stringResource(R.string.shared_history_expand, m.name)
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { expanded = if (open) expanded - m.uid else expanded + m.uid }
+                        .semantics { contentDescription = expandLabel }
+                        .heightIn(min = 56.dp).padding(horizontal = 18.dp, vertical = 8.dp)
+                        .testTag("history_${m.name}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Avatar(m.name, if (m.stillMember) palette.tint else colors.muted, size = 34)
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (m.uid == myUid) "${m.name} (${stringResource(R.string.shared_you)})" else m.name,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.text,
+                        )
+                        Text(
+                            if (m.stillMember) {
+                                pluralStringResource(R.plurals.shared_contributions_count, m.count, m.count)
+                            } else {
+                                stringResource(R.string.shared_member_left)
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.muted,
+                        )
+                    }
+                    Text(
+                        MoneyFormatter.format(m.totalCents, goal.currency),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.text,
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    AppIcon(
+                        if (open) R.drawable.ic_expand_less else R.drawable.ic_expand_more,
+                        contentDescription = null,
+                        tint = colors.muted,
+                    )
+                }
+                if (open) {
+                    m.contributions.forEach { c -> ContributionRow(c, goal.currency) }
+                    Spacer(Modifier.height(6.dp))
+                }
+            }
+        }
+        val recent = goal.contributions.take(5)
+        if (recent.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            SectionLabel(stringResource(R.string.shared_history_recent), Modifier.padding(horizontal = 18.dp))
+            Spacer(Modifier.height(4.dp))
+            recent.forEach { c ->
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp).testTag("recent_${c.id}"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Avatar(c.name, palette.tint, size = 28)
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(c.name, style = MaterialTheme.typography.bodyMedium, color = colors.text)
+                        Text(formatWhen(c), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                    }
+                    Text(
+                        "+" + MoneyFormatter.format(c.amountCents, goal.currency),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = colors.text,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ContributionRow(c: Contribution, currency: AppCurrency) {
+    val colors = LocalAhorroColors.current
+    Row(
+        Modifier.fillMaxWidth().padding(start = 64.dp, end = 18.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(formatWhen(c), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+            if (!c.note.isNullOrBlank()) Text(c.note, style = MaterialTheme.typography.bodySmall, color = colors.text)
+        }
+        Text("+" + MoneyFormatter.format(c.amountCents, currency), style = MaterialTheme.typography.bodyMedium, color = colors.text)
+    }
+}
+
+private fun formatWhen(c: Contribution): String =
+    DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(Locale.getDefault())
+        .format(c.at.atZone(ZoneId.systemDefault()))
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ContributeSheet(currency: AppCurrency, onDismiss: () -> Unit, onSave: (Long, String?) -> Unit) {
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var amount by rememberSaveable { mutableStateOf("") }
+    var note by rememberSaveable { mutableStateOf("") }
+    var error by remember { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp).imePadding(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.shared_contribute_title), style = MaterialTheme.typography.headlineSmall)
+            MoneyField(
+                value = amount,
+                onValueChange = {
+                    amount = it
+                    error = false
+                },
+                currency = currency,
+                label = stringResource(R.string.deposit_amount),
+                error = if (error) stringResource(R.string.shared_error_amount) else null,
+                testTag = "shared_contribute_amount",
+            )
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it.take(SharedRules.MAX_NOTE) },
+                label = { Text(stringResource(R.string.shared_contribute_note)) },
+                placeholder = { Text(stringResource(R.string.shared_contribute_note_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("shared_contribute_note"),
+            )
+            Button(
+                onClick = {
+                    val cents = MoneyParser.parse(amount, currency)
+                    if (cents == null || !SharedRules.validAmount(cents)) error = true else onSave(cents, note)
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("shared_contribute_save"),
+            ) { Text(stringResource(R.string.shared_contribute)) }
+        }
+    }
+}
+
+@Composable
+private fun EditSharedDialog(goal: SharedGoal, onDismiss: () -> Unit, onSave: (String, Long) -> Unit) {
+    var name by rememberSaveable { mutableStateOf(goal.name) }
+    var amount by rememberSaveable { mutableStateOf(MoneyFormatter.toInput(goal.targetCents, goal.currency)) }
+    var nameError by remember { mutableStateOf(false) }
+    var amountError by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.dialogWidth(),
+        properties = DialogProperties(usePlatformDefaultWidth = false),
+        title = { Text(stringResource(R.string.shared_edit)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = {
+                        name = it.take(SharedRules.MAX_GOAL_NAME)
+                        nameError = false
+                    },
+                    label = { Text(stringResource(R.string.shared_goal_name)) },
+                    isError = nameError,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("shared_edit_name"),
+                )
+                MoneyField(
+                    value = amount,
+                    onValueChange = {
+                        amount = it
+                        amountError = false
+                    },
+                    currency = goal.currency,
+                    label = stringResource(R.string.shared_goal_target),
+                    error = if (amountError) stringResource(R.string.shared_error_amount) else null,
+                    testTag = "shared_edit_amount",
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val cents = MoneyParser.parse(amount, goal.currency)
+                    nameError = name.isBlank()
+                    amountError = cents == null || !SharedRules.validAmount(cents)
+                    if (!nameError && !amountError) onSave(name, cents!!)
+                },
+                modifier = Modifier.testTag("shared_edit_save"),
+            ) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}

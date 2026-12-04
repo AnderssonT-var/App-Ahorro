@@ -10,6 +10,7 @@ enum class ProFeature {
     BIOMETRIC,
     SCHEDULED,
     BACKUP,
+    SHARED_GOALS,
     NO_ADS,
 }
 

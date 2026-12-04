@@ -1,0 +1,154 @@
+rules_version = '2';
+
+// Reglas de seguridad de las metas compartidas de Ahorro (Tovel).
+// Pégalas en Firebase › Firestore Database › Reglas y toca «Publicar».
+//
+// Estructura:
+//   goals/{goalId}                          meta: nombre, tema, ícono, monto, moneda, código, moderador, memberUids
+//   goals/{goalId}/members/{uid}            integrante: nombre, rol, código con el que entró
+//   goals/{goalId}/contributions/{id}       aporte: uid, nombre, monto (centavos), nota, fecha
+//   invites/{code}                          código de invitación → goalId
+//
+// Cada teléfono entra con una identidad anónima (Firebase Auth): sin correo ni contraseña.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function goalPath(goalId) {
+      return /databases/$(database)/documents/goals/$(goalId);
+    }
+
+    function memberPath(goalId, uid) {
+      return /databases/$(database)/documents/goals/$(goalId)/members/$(uid);
+    }
+
+    function isMember(goalId) {
+      return signedIn() && exists(memberPath(goalId, request.auth.uid));
+    }
+
+    function isModerator(goalId) {
+      return signedIn() && get(goalPath(goalId)).data.moderatorUid == request.auth.uid;
+    }
+
+    function validName(n, max) {
+      return n is string && n.size() >= 1 && n.size() <= max;
+    }
+
+    function validGoalFields(d) {
+      return validName(d.name, 60)
+        && d.targetCents is int && d.targetCents > 0 && d.targetCents <= 10000000000000
+        && d.theme is string && d.theme.size() <= 30
+        && d.icon is string && d.icon.size() <= 30
+        && d.memberUids is list && d.memberUids.size() <= 50;
+    }
+
+    // ---------------------------------------------------------------- Metas
+    match /goals/{goalId} {
+      // Solo los integrantes ven la meta (la consulta de la app filtra por memberUids).
+      allow read: if signedIn() && request.auth.uid in resource.data.memberUids;
+
+      // Quien crea la meta es su moderador y su único integrante inicial.
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['name', 'theme', 'icon', 'targetCents', 'currency', 'code',
+             'moderatorUid', 'memberUids', 'createdAt'])
+        && request.resource.data.moderatorUid == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.code is string && request.resource.data.code.size() == 6
+        && request.resource.data.currency is string && request.resource.data.currency.size() == 3
+        && request.resource.data.createdAt == request.time
+        && validGoalFields(request.resource.data);
+
+      allow update: if signedIn() && validGoalFields(request.resource.data) && (
+        // El moderador edita nombre, monto, tema e ícono, y puede quitar integrantes (nunca a sí mismo).
+        (
+          resource.data.moderatorUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'targetCents', 'theme', 'icon', 'memberUids'])
+          && request.auth.uid in request.resource.data.memberUids
+          && resource.data.memberUids.toSet().hasAll(request.resource.data.memberUids.toSet())
+        )
+        // Unirse: alguien que no es integrante se agrega a sí mismo, en el mismo lote que crea su
+        // ficha de integrante con el código correcto.
+        || (
+          !(request.auth.uid in resource.data.memberUids)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids'])
+          && request.resource.data.memberUids.toSet() == resource.data.memberUids.toSet().union([request.auth.uid].toSet())
+          && existsAfter(memberPath(goalId, request.auth.uid))
+          && getAfter(memberPath(goalId, request.auth.uid)).data.code == resource.data.code
+        )
+        // Salir: un integrante (que no es el moderador) se quita a sí mismo y borra su ficha.
+        || (
+          request.auth.uid in resource.data.memberUids
+          && resource.data.moderatorUid != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberUids'])
+          && request.resource.data.memberUids.toSet() == resource.data.memberUids.toSet().difference([request.auth.uid].toSet())
+          && !existsAfter(memberPath(goalId, request.auth.uid))
+        )
+      );
+
+      allow delete: if signedIn() && resource.data.moderatorUid == request.auth.uid;
+
+      // ---------------------------------------------------------- Integrantes
+      match /members/{memberUid} {
+        allow read: if isMember(goalId);
+
+        allow create: if signedIn()
+          && memberUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['name', 'role', 'joinedAt', 'code'])
+          && validName(request.resource.data.name, 40)
+          && request.resource.data.joinedAt == request.time
+          && request.resource.data.code == getAfter(goalPath(goalId)).data.code
+          && (
+            (request.resource.data.role == 'moderator' && getAfter(goalPath(goalId)).data.moderatorUid == request.auth.uid)
+            || request.resource.data.role == 'member'
+          );
+
+        // Cada quien solo cambia su propio nombre.
+        allow update: if signedIn()
+          && memberUid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && validName(request.resource.data.name, 40);
+
+        // Salir uno mismo, o el moderador quita a alguien.
+        allow delete: if signedIn() && (memberUid == request.auth.uid || isModerator(goalId));
+      }
+
+      // ---------------------------------------------------------- Aportes
+      match /contributions/{contributionId} {
+        allow read: if isMember(goalId);
+
+        allow create: if isMember(goalId)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'amountCents', 'note', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && validName(request.resource.data.name, 40)
+          && request.resource.data.amountCents is int
+          && request.resource.data.amountCents > 0
+          && request.resource.data.amountCents <= 10000000000
+          && (request.resource.data.note == null || (request.resource.data.note is string && request.resource.data.note.size() <= 80))
+          && request.resource.data.at == request.time;
+
+        // Los aportes no se editan; se deshacen (borra quien aportó) o los borra el moderador.
+        allow update: if false;
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isModerator(goalId));
+      }
+    }
+
+    // ---------------------------------------------------------------- Invitaciones
+    match /invites/{code} {
+      // Se puede consultar un código concreto, nunca listar todos.
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['goalId'])
+        && getAfter(goalPath(request.resource.data.goalId)).data.moderatorUid == request.auth.uid
+        && getAfter(goalPath(request.resource.data.goalId)).data.code == code;
+
+      allow delete: if signedIn() && get(goalPath(resource.data.goalId)).data.moderatorUid == request.auth.uid;
+      allow update: if false;
+    }
+  }
+}

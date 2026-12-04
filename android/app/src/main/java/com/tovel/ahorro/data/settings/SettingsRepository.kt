@@ -32,6 +32,10 @@ data class AppSettings(
     val lastReminderDay: LocalDate? = null,
     val proCached: Boolean = false,
     val launchCount: Int = 0,
+    /** Nombre con el que esta persona aparece en las metas compartidas. */
+    val sharedName: String? = null,
+    /** Última vez (epoch ms) que se revisaron aportes ajenos para avisar. */
+    val sharedSeenAt: Long = 0L,
 )
 
 interface SettingsStore {
@@ -46,6 +50,8 @@ interface SettingsStore {
     suspend fun setLastReminderDay(day: LocalDate)
     suspend fun setProCached(isPro: Boolean)
     suspend fun incrementLaunchCount()
+    suspend fun setSharedName(name: String)
+    suspend fun setSharedSeenAt(epochMillis: Long)
 }
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "ajustes")
@@ -66,6 +72,8 @@ class SettingsRepository @Inject constructor(
         val lastReminder = longPreferencesKey("last_reminder_day")
         val pro = booleanPreferencesKey("pro_cached")
         val launches = intPreferencesKey("launch_count")
+        val sharedName = stringPreferencesKey("shared_name")
+        val sharedSeen = longPreferencesKey("shared_seen_at")
     }
 
     override val settings: Flow<AppSettings> = store.data.map { p ->
@@ -80,6 +88,8 @@ class SettingsRepository @Inject constructor(
             lastReminderDay = p[Keys.lastReminder]?.let { LocalDate.ofEpochDay(it) },
             proCached = p[Keys.pro] ?: false,
             launchCount = p[Keys.launches] ?: 0,
+            sharedName = p[Keys.sharedName],
+            sharedSeenAt = p[Keys.sharedSeen] ?: 0L,
         )
     }
 
@@ -109,5 +119,11 @@ class SettingsRepository @Inject constructor(
     }
     override suspend fun incrementLaunchCount() {
         store.edit { it[Keys.launches] = (it[Keys.launches] ?: 0) + 1 }
+    }
+    override suspend fun setSharedName(name: String) {
+        store.edit { it[Keys.sharedName] = name }
+    }
+    override suspend fun setSharedSeenAt(epochMillis: Long) {
+        store.edit { it[Keys.sharedSeen] = epochMillis }
     }
 }

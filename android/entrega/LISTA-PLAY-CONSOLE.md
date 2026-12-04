@@ -28,6 +28,8 @@ Fuente: https://support.google.com/googleplay/android-developer/answer/14151465
    - Seguridad de los datos (tabla del documento)
    - Funciones financieras: no ofrece
 
+> **Metas compartidas:** antes de subir la versión que las incluye, termina [FIREBASE.md](FIREBASE.md) y responde *Seguridad de los datos* con las filas marcadas con ★ en `seguridad-y-clasificacion.md` (nombre, montos de aportes, notas, ID anónimo y borrado de datos desde Ajustes). En la clasificación IARC, los usuarios **sí** pueden intercambiar contenido (dentro de metas con código).
+
 ## 3. Primera subida (prueba interna, para habilitar la compra)
 Play solo deja crear productos cuando ya hay un AAB con el permiso de facturación.
 1. **Prueba y lanzamiento → Pruebas → Prueba interna → Crear versión**.

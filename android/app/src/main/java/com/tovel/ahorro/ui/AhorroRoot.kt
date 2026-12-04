@@ -9,6 +9,7 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -27,10 +28,14 @@ import com.tovel.ahorro.ui.navigation.HomeRoute
 import com.tovel.ahorro.ui.navigation.OnboardingRoute
 import com.tovel.ahorro.ui.navigation.ProRoute
 import com.tovel.ahorro.ui.navigation.SettingsRoute
+import com.tovel.ahorro.ui.navigation.SharedCreateRoute
+import com.tovel.ahorro.ui.navigation.SharedDetailRoute
 import com.tovel.ahorro.ui.navigation.WizardRoute
 import com.tovel.ahorro.ui.onboarding.OnboardingScreen
 import com.tovel.ahorro.ui.pro.ProScreen
 import com.tovel.ahorro.ui.settings.SettingsScreen
+import com.tovel.ahorro.ui.shared.SharedCreateScreen
+import com.tovel.ahorro.ui.shared.SharedDetailScreen
 import com.tovel.ahorro.ui.theme.AhorroTheme
 import com.tovel.ahorro.ui.theme.LocalReduceMotion
 import com.tovel.ahorro.ui.theme.Motion
@@ -46,6 +51,12 @@ fun AhorroRoot(state: AppState, viewModel: MainViewModel) {
         val startDestination: Any = remember { if (state.onboardingDone) HomeRoute else OnboardingRoute }
         val reduce = LocalReduceMotion.current
         val duration = if (reduce) 0 else Motion.MEDIUM
+        val pendingShared by viewModel.pendingSharedGoal.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingShared) {
+            val id = pendingShared ?: return@LaunchedEffect
+            if (state.onboardingDone) navController.navigate(SharedDetailRoute(id)) { launchSingleTop = true }
+            viewModel.consumePendingShared()
+        }
         Box(Modifier.fillMaxSize()) {
             NavHost(
                 navController = navController,
@@ -69,6 +80,23 @@ fun AhorroRoot(state: AppState, viewModel: MainViewModel) {
                         onCreateGoal = { navController.navigate(WizardRoute()) },
                         onOpenSettings = { navController.navigate(SettingsRoute) },
                         onOpenPro = { navController.navigate(ProRoute(it)) },
+                        onOpenShared = { navController.navigate(SharedDetailRoute(it)) },
+                        onCreateShared = { navController.navigate(SharedCreateRoute) },
+                    )
+                }
+                composable<SharedCreateRoute> {
+                    SharedCreateScreen(
+                        onClose = { navController.popBackStack() },
+                        onCreated = { id ->
+                            navController.popBackStack()
+                            navController.navigate(SharedDetailRoute(id, invite = true))
+                        },
+                    )
+                }
+                composable<SharedDetailRoute> { entry ->
+                    SharedDetailScreen(
+                        onBack = { navController.popBackStack() },
+                        showInviteFirst = entry.toRoute<SharedDetailRoute>().invite,
                     )
                 }
                 composable<WizardRoute> { entry ->

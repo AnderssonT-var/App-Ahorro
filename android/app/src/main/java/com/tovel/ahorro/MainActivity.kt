@@ -1,5 +1,6 @@
 package com.tovel.ahorro
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -10,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tovel.ahorro.ads.AdsController
+import com.tovel.ahorro.shared.SharedNotifications
 import com.tovel.ahorro.ui.AhorroRoot
 import com.tovel.ahorro.ui.MainViewModel
 import dagger.hilt.android.AndroidEntryPoint
@@ -26,6 +28,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { viewModel.state.value == null }
         enableEdgeToEdge()
+        viewModel.openSharedFromNotification(intent?.getStringExtra(SharedNotifications.EXTRA_SHARED_GOAL))
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val current = state
@@ -37,6 +40,11 @@ class MainActivity : AppCompatActivity() {
                 AhorroRoot(state = current, viewModel = viewModel)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        viewModel.openSharedFromNotification(intent.getStringExtra(SharedNotifications.EXTRA_SHARED_GOAL))
     }
 
     override fun onStart() {

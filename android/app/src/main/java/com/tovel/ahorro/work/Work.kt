@@ -12,8 +12,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.hilt.work.HiltWorker
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -40,6 +42,9 @@ interface WorkScheduler {
     fun scheduleScheduledDeposits()
     fun runScheduledDepositsNow()
     fun setReminderEnabled(enabled: Boolean)
+
+    /** Revisión periódica de aportes en metas compartidas (solo si participas en alguna). */
+    fun setSharedWatch(enabled: Boolean)
 }
 
 @Singleton
@@ -74,7 +79,19 @@ class WorkManagerScheduler @Inject constructor(
         workManager.enqueueUniquePeriodicWork(REMINDER_WORK, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
+    override fun setSharedWatch(enabled: Boolean) {
+        if (!enabled) {
+            workManager.cancelUniqueWork(SHARED_WORK)
+            return
+        }
+        val request = PeriodicWorkRequestBuilder<com.tovel.ahorro.shared.SharedContributionWorker>(15, TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        workManager.enqueueUniquePeriodicWork(SHARED_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
     companion object {
+        const val SHARED_WORK = "aportes_compartidos"
         const val SCHEDULED_WORK = "depositos_programados"
         const val REMINDER_WORK = "recordatorio_inteligente"
     }

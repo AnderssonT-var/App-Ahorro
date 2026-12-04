@@ -10,6 +10,8 @@ build/
 .cxx
 # Secretos: nunca al repositorio
 ads.properties
+firebase.properties
+google-services.json
 firma.properties
 *.jks
 *.keystore

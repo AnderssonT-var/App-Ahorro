@@ -26,6 +26,17 @@ if (!rootProject.file("ads.properties").exists()) {
     logger.warn("ads.properties no existe: el release usará los IDs de PRUEBA de AdMob.")
 }
 
+// Metas compartidas: datos del proyecto de Firebase en firebase.properties (fuera de git).
+// Si falta, la función queda oculta en la app y todo lo demás funciona igual.
+val firebaseProperties = Properties().apply {
+    val file = rootProject.file("firebase.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+fun firebaseValue(key: String): String = (firebaseProperties.getProperty(key) ?: "").trim()
+if (!rootProject.file("firebase.properties").exists()) {
+    logger.warn("firebase.properties no existe: las metas compartidas quedarán ocultas en esta compilación.")
+}
+
 // La firma vive SOLO en la Mac, fuera del repositorio.
 val firmaFile: File = (
     providers.gradleProperty("ahorro.firma").orNull
@@ -55,6 +66,9 @@ android {
         vectorDrawables.useSupportLibrary = true
         buildConfigField("String", "PRIVACY_URL", "\"https://anderssont-var.github.io/AnderssonT-var.github/privacidad-ahorro.html\"")
         buildConfigField("String", "PRO_PRODUCT_ID", "\"ahorro_pro\"")
+        buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${firebaseValue("FIREBASE_PROJECT_ID")}\"")
+        buildConfigField("String", "FIREBASE_APP_ID", "\"${firebaseValue("FIREBASE_APP_ID")}\"")
+        buildConfigField("String", "FIREBASE_API_KEY", "\"${firebaseValue("FIREBASE_API_KEY")}\"")
     }
 
     signingConfigs {
@@ -193,6 +207,10 @@ dependencies {
     implementation(libs.billing.ktx)
     implementation(libs.play.services.ads)
     implementation(libs.ump)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.auth)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation(libs.play.review.ktx)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.kotlinx.serialization.json)

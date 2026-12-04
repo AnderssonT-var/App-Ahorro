@@ -23,3 +23,10 @@ data class ProRoute(val feature: String? = null)
 
 @Serializable
 data object AboutRoute
+
+@Serializable
+data object SharedCreateRoute
+
+/** invite = true al recién crear la meta: el código de invitación se muestra arriba. */
+@Serializable
+data class SharedDetailRoute(val goalId: String, val invite: Boolean = false)

@@ -34,10 +34,11 @@ La app Android completa de **Ahorro** (paquete `com.tovel.ahorro`): Kotlin + Jet
 | 6. Widget Glance con "Marcar siguiente casilla" | ✔ |
 | 7. Reporte PDF de una meta o de todas | ✔ |
 | 8. Ajustes completos con Acerca de ("Desarrollado por A.T." y versión) | ✔ |
-| 9. Español e inglés, textos en strings.xml con plurales | ✔ 293 textos y 13 plurales; ningún texto fijo en el código |
+| 9. Español e inglés, textos en strings.xml con plurales | ✔ 384 textos y 15 plurales; ningún texto fijo en el código |
+| 10. Metas compartidas (agregado el 4 dic 2026): crear con código de invitación, unirse, moderador, integrantes, aportes con nota y Deshacer, historial desplegable por participante, notificaciones, salir/quitar/eliminar, borrar mis datos | ✔ en código y pruebas (con repositorio falso). ✘ Falta crear el proyecto de Firebase y probar entre dos teléfonos: [entrega/FIREBASE.md](entrega/FIREBASE.md) |
 
 ### 5. Gratis y Pro
-✔ Límites gratis (2 metas, 2 temas), pantalla Pro (precio de Play, "Pago único, para siempre", "Restaurar compra"), acknowledge, pendiente, cancelada, error, sin conexión, caché local revalidada con queryPurchases, banner adaptativo solo tras UMP.
+✔ Crear metas compartidas es de Pro; unirse es gratis. Límites gratis (2 metas, 2 temas), pantalla Pro (precio de Play, "Pago único, para siempre", "Restaurar compra"), acknowledge, pendiente, cancelada, error, sin conexión, caché local revalidada con queryPurchases, banner adaptativo solo tras UMP.
 
 ### 6. Calidad
 | Punto | Estado |
@@ -86,6 +87,7 @@ Las pruebas encontraron 4 errores reales que se corrigieron: la navegación perd
 - Textos: `tools/strings_data.py` (se regeneran con `tools/gen_strings.py`) · imágenes de Play: `tools/gen_play_images.py`
 
 ## Lo siguiente que debes hacer tú
+1. **[entrega/FIREBASE.md](entrega/FIREBASE.md)**: crear el proyecto de Firebase (10 minutos) para activar las metas compartidas.
 1. **[entrega/COMPILAR-EN-LA-MAC.md](entrega/COMPILAR-EN-LA-MAC.md)**: hacer `git pull` en el clon del repo (pasos 0 y 1), crear la llave, correr pruebas, recorrer la app, Baseline Profile y `.aab` firmado (las capturas ya están).
 2. **[entrega/LISTA-PLAY-CONSOLE.md](entrega/LISTA-PLAY-CONSOLE.md)**: crear la app, el producto `ahorro_pro`, los IDs de AdMob, la prueba cerrada (12 probadores, 14 días) y producción.
 3. Copiar `memoria-tovel/` a la bóveda y, al publicar, agregar Ahorro al sitio de Tovel y a El desarrollador.

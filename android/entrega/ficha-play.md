@@ -55,8 +55,14 @@ Ahorro convierte cualquier meta en una tabla de casillas. Cada vez que guardas d
 • Monedas: dólar (USD), peso mexicano, euro, peso colombiano, sol peruano, peso argentino, peso chileno y quetzal.
 • Español e inglés. Compatible con TalkBack y texto grande.
 
+★ METAS COMPARTIDAS
+• Ahorren juntos: crea una meta con tu familia o tus amigos y compártela con un código.
+• Cada quien aporta desde su teléfono y todos ven el avance, los integrantes y cuánto puso cada uno.
+• Te avisamos cuando alguien aporta. Unirse es gratis; crearlas viene con Ahorro Pro.
+
 ★ AHORRO PRO (pago único, para siempre)
 • Metas ilimitadas (la versión gratis permite 2 activas).
+• Crear metas compartidas.
 • Los 6 temas y foto de portada.
 • Widget en la pantalla de inicio con tu meta activa y el botón "Marcar siguiente casilla".
 • Reportes en PDF para compartir.
@@ -66,7 +72,7 @@ Ahorro convierte cualquier meta en una tabla de casillas. Cada vez que guardas d
 • Sin anuncios.
 
 ★ TU PRIVACIDAD
-Ahorro no tiene servidores ni cuentas. Tus metas y depósitos se guardan solo en tu teléfono. La versión gratis muestra un banner discreto de anuncios.
+Sin cuentas ni contraseñas. Tus metas personales y sus depósitos se guardan solo en tu teléfono. Las metas compartidas se guardan en Firebase (Google) y solo las ven sus integrantes; puedes borrar tus datos compartidos desde Ajustes. La versión gratis muestra un banner discreto de anuncios.
 
 Ahorro te ayuda a llevar la cuenta de lo que guardas; no mueve dinero real ni se conecta a tu banco.
 
@@ -128,8 +134,14 @@ Ahorro turns any savings goal into a table of boxes. Every time you put money as
 • Currencies: US dollar, Mexican peso, euro, Colombian peso, Peruvian sol, Argentine peso, Chilean peso and Guatemalan quetzal.
 • Spanish and English. Works with TalkBack and large text.
 
+★ SHARED GOALS
+• Save together: create a goal with your family or friends and share it with a code.
+• Everyone contributes from their own phone and sees the progress, the members and how much each one put in.
+• You get a notification when someone contributes. Joining is free; creating them comes with Ahorro Pro.
+
 ★ AHORRO PRO (one-time payment, forever)
 • Unlimited goals (the free version allows 2 active goals).
+• Create shared goals.
 • All 6 themes and cover photos.
 • Home screen widget with your active goal and a "Tick next box" button.
 • PDF reports to share.
@@ -139,7 +151,7 @@ Ahorro turns any savings goal into a table of boxes. Every time you put money as
 • No ads.
 
 ★ YOUR PRIVACY
-Ahorro has no servers and no accounts. Your goals and deposits are stored only on your phone. The free version shows a small ad banner.
+No accounts, no passwords. Your personal goals and deposits are stored only on your phone. Shared goals are stored in Firebase (Google) and only their members can see them; you can delete your shared data from Settings. The free version shows a small ad banner.
 
 Ahorro helps you keep track of what you save; it doesn't move real money or connect to your bank.
 

@@ -39,6 +39,19 @@ class MainViewModel @Inject constructor(
         AppState(s.onboardingDone, s.themeMode, pro || s.proCached, s.biometricEnabled)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    private val _pendingShared = MutableStateFlow<String?>(null)
+
+    /** Meta compartida a abrir desde una notificación de aporte. */
+    val pendingSharedGoal: StateFlow<String?> = _pendingShared.asStateFlow()
+
+    fun openSharedFromNotification(goalId: String?) {
+        if (!goalId.isNullOrBlank()) _pendingShared.value = goalId
+    }
+
+    fun consumePendingShared() {
+        _pendingShared.value = null
+    }
+
     private val _locked = MutableStateFlow(true)
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
     private var backgroundedAt: Long? = null

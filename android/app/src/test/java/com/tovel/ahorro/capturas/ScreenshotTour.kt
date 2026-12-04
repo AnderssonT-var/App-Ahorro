@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
@@ -43,10 +44,15 @@ import com.tovel.ahorro.domain.Frequency
 import com.tovel.ahorro.domain.GoalIcon
 import com.tovel.ahorro.domain.GoalTemplate
 import com.tovel.ahorro.domain.GoalTheme
+import com.tovel.ahorro.domain.MemberRole
+import com.tovel.ahorro.domain.SharedGoal
+import com.tovel.ahorro.domain.SharedMember
 import com.tovel.ahorro.domain.TableGenerator
 import com.tovel.ahorro.domain.TableStyle
 import com.tovel.ahorro.pdf.PdfReportGenerator
 import com.tovel.ahorro.pdf.RecordingReportDocument
+import com.tovel.ahorro.shared.FakeSharedGoalsRepository
+import com.tovel.ahorro.shared.NewSharedGoal
 import com.tovel.ahorro.testing.FakeSettingsStore
 import com.tovel.ahorro.testing.FakeTime
 import dagger.hilt.android.testing.HiltAndroidRule
@@ -92,6 +98,8 @@ class ScreenshotTour {
 
     @Inject lateinit var time: FakeTime
 
+    @Inject lateinit var shared: FakeSharedGoalsRepository
+
     private var scenario: ActivityScenario<MainActivity>? = null
     private val outDir = File(System.getProperty("ahorro.capturas.dir") ?: "capturas")
 
@@ -128,6 +136,12 @@ class ScreenshotTour {
         val node = waitTag(tag)
         runCatching { node.performScrollTo() }
         node.performClick()
+        compose.waitForIdle()
+    }
+
+    /** Deja el elemento [index] de la lista arriba de la pantalla. */
+    private fun topOf(list: String, index: Int) {
+        waitTag(list).performScrollToIndex(index)
         compose.waitForIdle()
     }
 
@@ -416,6 +430,7 @@ class ScreenshotTour {
         shot("es", "54-ajustes-conservar-metas")
         compose.onNodeWithText("Cerrar").performClick()
         compose.waitForIdle()
+        scrollList("settings_list", "settings_reminders")
         click("settings_reminders")
         scrollList("settings_list", "settings_about")
         shot("es", "51-ajustes-abajo")
@@ -630,6 +645,120 @@ class ScreenshotTour {
     }
 
     /** Las 8 capturas para la ficha de Google Play (proporción 2:1, la máxima que admite Play). */
+    /** Metas compartidas de ejemplo: una que modero y otra a la que me uní. */
+    private fun seedShared(): Pair<String, String> {
+        val now = time.now()
+        val hours = { h: Long -> now.minusSeconds(h * 3_600) }
+        settings.state.value = settings.state.value.copy(sharedName = "Andersson")
+        val casa =
+            runBlocking {
+                shared.create(NewSharedGoal("Casa nueva", GoalTheme.BERRY, GoalIcon.HOME, 1_500_000, AppCurrency.USD), "Andersson")
+            }
+        shared.simulateJoin(casa, "luis", "Luis")
+        shared.simulateJoin(casa, "sofi", "Sofi")
+        shared.simulateContribution(casa, "luis", "Luis", 25_000, "Quincena", hours(400))
+        shared.simulateContribution(casa, shared.myUid, "Andersson", 40_000, "Lo del sueldo", hours(300))
+        shared.simulateContribution(casa, "sofi", "Sofi", 12_000, null, hours(200))
+        shared.simulateContribution(casa, "luis", "Luis", 30_000, "Bono", hours(50))
+        shared.simulateContribution(casa, shared.myUid, "Andersson", 20_000, null, hours(20))
+        shared.simulateContribution(casa, "sofi", "Sofi", 8_000, "Ventas del fin de semana", hours(3))
+        val familia = shared.seedForeignGoal(
+            SharedGoal(
+                id = "familia", name = "Viaje en familia", theme = GoalTheme.SUNRISE, icon = GoalIcon.BEACH, targetCents = 300_000,
+                currency = AppCurrency.USD, code = "K7Q29P", moderatorUid = "ana",
+                members = listOf(
+                    SharedMember("ana", "Ana", MemberRole.MODERATOR, hours(900)),
+                    SharedMember(shared.myUid, "Andersson", MemberRole.MEMBER, hours(800)),
+                    SharedMember("pedro", "Pedro", MemberRole.MEMBER, hours(700)),
+                ),
+                contributions = emptyList(), createdAt = hours(900),
+            ),
+        )
+        shared.simulateContribution("familia", "ana", "Ana", 60_000, null, hours(600))
+        shared.simulateContribution("familia", shared.myUid, "Andersson", 35_000, null, hours(100))
+        shared.simulateContribution("familia", "pedro", "Pedro", 20_000, "Mi parte", hours(10))
+        check(familia == "K7Q29P")
+        return casa to "familia"
+    }
+
+    @Test
+    fun es_compartidas() {
+        launch(pro = true)
+        seed()
+        val (casa, _) = seedShared()
+        scrollList("home_list", "shared_card_Viaje en familia")
+        compose.waitForIdle()
+        scrollList("home_list", "shared_join")
+        shot("es", "100-inicio-compartidas")
+        click("shared_card_Casa nueva")
+        waitTag("shared_detail_list")
+        shot("es", "101-compartida-detalle")
+        // Índices de la lista: 0 encabezado, 1 aportar, 2 integrantes, 3 historial, 4 invitación.
+        topOf("shared_detail_list", 2)
+        shot("es", "102-compartida-integrantes")
+        topOf("shared_detail_list", 3)
+        click("history_Luis")
+        topOf("shared_detail_list", 3)
+        shot("es", "103-compartida-historial")
+        topOf("shared_detail_list", 4)
+        shot("es", "104-compartida-invitar")
+        topOf("shared_detail_list", 0)
+        click("shared_menu")
+        shot("es", "105-compartida-menu-moderador")
+        compose.onNodeWithText("Editar meta").performClick()
+        compose.waitForIdle()
+        shot("es", "106-compartida-editar")
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitForIdle()
+        scrollList("shared_detail_list", "shared_contribute_card")
+        click("shared_contribute_other")
+        waitTag("shared_contribute_amount").performTextReplacement("15")
+        waitTag("shared_contribute_note").performTextReplacement("Propina de diciembre")
+        shot("es", "107-compartida-aportar")
+        click("shared_contribute_save")
+        click("shared_back")
+        click("shared_card_Viaje en familia")
+        waitTag("shared_detail_list")
+        click("shared_menu")
+        shot("es", "108-compartida-menu-integrante")
+        compose.onNodeWithText("Salir de la meta").performClick()
+        compose.waitForIdle()
+        shot("es", "109-compartida-salir")
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitForIdle()
+        click("shared_back")
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.waitForIdle()
+        scrollList("home_list", "shared_join")
+        // El botón flotante puede tapar el borde inferior: se usa la acción semántica (la de TalkBack).
+        waitTag("shared_join").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        waitTag("join_code").performTextReplacement("K7Q-29P")
+        shot("es", "110-unirse-codigo")
+        compose.onNodeWithText("Cancelar").performClick()
+        compose.waitForIdle()
+        scrollList("home_list", "shared_create")
+        waitTag("shared_create").performSemanticsAction(SemanticsActions.OnClick)
+        compose.waitForIdle()
+        waitTag("shared_create_form")
+        waitTag("shared_name").performTextReplacement("Regalo para la abuela")
+        waitTag("shared_amount").performTextReplacement("300")
+        click("shared_icon_redeem")
+        shot("es", "111-crear-compartida")
+        check(casa.isNotEmpty())
+    }
+
+    @Test
+    fun es_compartidas_gratis() {
+        launch(pro = false)
+        seed()
+        scrollList("home_list", "shared_join")
+        shot("es", "112-inicio-compartidas-gratis")
+        click("shared_create")
+        waitTag("pro_screen")
+        shot("es", "113-pro-compartidas")
+    }
+
     private fun storeTour(folder: String, homeTag: String) {
         launch(pro = true)
         seed()

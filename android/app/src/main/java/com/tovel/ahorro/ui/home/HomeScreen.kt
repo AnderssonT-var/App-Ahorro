@@ -65,6 +65,7 @@ import com.tovel.ahorro.domain.AppCurrency
 import com.tovel.ahorro.domain.GoalSummary
 import com.tovel.ahorro.domain.MoneyFormatter
 import com.tovel.ahorro.domain.ProFeature
+import com.tovel.ahorro.domain.SharedRules
 import com.tovel.ahorro.ui.components.AdaptiveBanner
 import com.tovel.ahorro.ui.components.AhorroCard
 import com.tovel.ahorro.ui.components.AppIcon
@@ -73,6 +74,10 @@ import com.tovel.ahorro.ui.components.GoalBadge
 import com.tovel.ahorro.ui.components.GoalProgressBar
 import com.tovel.ahorro.ui.components.SectionLabel
 import com.tovel.ahorro.ui.components.rememberCoverBitmap
+import com.tovel.ahorro.ui.shared.JoinSharedDialog
+import com.tovel.ahorro.ui.shared.SharedActions
+import com.tovel.ahorro.ui.shared.SharedGoalCard
+import com.tovel.ahorro.ui.shared.SharedJoinViewModel
 import com.tovel.ahorro.ui.theme.GoalPalette
 import com.tovel.ahorro.ui.theme.LocalAhorroColors
 import com.tovel.ahorro.ui.theme.LocalReduceMotion
@@ -85,6 +90,8 @@ fun HomeScreen(
     onCreateGoal: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPro: (String) -> Unit,
+    onOpenShared: (String) -> Unit = {},
+    onCreateShared: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -92,6 +99,9 @@ fun HomeScreen(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
     val create = { if (state.canCreate) onCreateGoal() else onOpenPro(ProFeature.UNLIMITED_GOALS.name) }
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    var showJoin by rememberSaveable { mutableStateOf(false) }
+    val joinViewModel: SharedJoinViewModel = hiltViewModel()
+    val createShared = { if (SharedRules.canCreate(state.isPro)) onCreateShared() else onOpenPro(ProFeature.SHARED_GOALS.name) }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -163,6 +173,23 @@ fun HomeScreen(
                         }) { FreeLimitHint(onClick = { onOpenPro(ProFeature.UNLIMITED_GOALS.name) }) }
                     }
                 }
+                if (!state.loading && state.sharedAvailable) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SectionLabel(
+                            stringResource(R.string.shared_section),
+                            Modifier.padding(top = 12.dp, start = 4.dp).testTag("shared_section"),
+                        )
+                    }
+                    items(state.shared, key = { "s${it.id}" }) { goal ->
+                        SharedGoalCard(goal, state.myUid, onClick = { onOpenShared(goal.id) }, modifier = Modifier.animateItem())
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        SharedActions(hasGoals = state.shared.isNotEmpty(), isPro = state.isPro, onCreate = createShared, onJoin = {
+                            showJoin =
+                                true
+                        })
+                    }
+                }
                 if (state.archived.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         TextButton(onClick = {
@@ -185,6 +212,16 @@ fun HomeScreen(
                 }
             }
         }
+    }
+    if (showJoin) {
+        JoinSharedDialog(
+            viewModel = joinViewModel,
+            onDismiss = { showJoin = false },
+            onJoined = { id, _ ->
+                showJoin = false
+                onOpenShared(id)
+            },
+        )
     }
 }
 

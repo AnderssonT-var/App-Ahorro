@@ -31,6 +31,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -57,6 +58,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -70,6 +72,7 @@ import com.tovel.ahorro.data.settings.ThemeMode
 import com.tovel.ahorro.domain.AppCurrency
 import com.tovel.ahorro.domain.ProFeature
 import com.tovel.ahorro.domain.ReminderPolicy
+import com.tovel.ahorro.domain.SharedRules
 import com.tovel.ahorro.pdf.PdfReportGenerator
 import com.tovel.ahorro.security.BiometricAuth
 import com.tovel.ahorro.ui.components.AhorroCard
@@ -79,6 +82,7 @@ import com.tovel.ahorro.ui.components.SectionLabel
 import com.tovel.ahorro.ui.components.ShareUtils
 import com.tovel.ahorro.ui.components.contentWidth
 import com.tovel.ahorro.ui.components.currencyNameRes
+import com.tovel.ahorro.ui.components.dialogWidth
 import com.tovel.ahorro.ui.theme.LocalAhorroColors
 import com.tovel.ahorro.work.Notifications
 import dagger.hilt.EntryPoint
@@ -113,6 +117,8 @@ fun SettingsScreen(
     var picker by rememberSaveable { mutableStateOf(Picker.NONE) }
     var pendingImport by remember { mutableStateOf<SettingsEvent.ConfirmImport?>(null) }
     var showAutoBackup by rememberSaveable { mutableStateOf(false) }
+    var editSharedName by rememberSaveable { mutableStateOf(false) }
+    var confirmSharedDelete by rememberSaveable { mutableStateOf(false) }
     val prefs = state.settings
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
@@ -194,6 +200,26 @@ fun SettingsScreen(
                                 importLauncher.launch(
                                     arrayOf("application/json", "text/plain", "application/octet-stream"),
                                 )
+                            }
+                        }
+                    }
+                }
+                if (state.sharedAvailable) {
+                    item {
+                        Group(stringResource(R.string.settings_shared)) {
+                            SettingRow(
+                                R.drawable.ic_group,
+                                stringResource(R.string.settings_shared_name),
+                                prefs.sharedName ?: stringResource(R.string.settings_shared_name_empty),
+                                "settings_shared_name",
+                            ) { editSharedName = true }
+                            if (prefs.sharedName != null) {
+                                SettingRow(
+                                    R.drawable.ic_delete,
+                                    stringResource(R.string.settings_shared_delete),
+                                    null,
+                                    "settings_shared_delete",
+                                ) { confirmSharedDelete = true }
                             }
                         }
                     }
@@ -339,6 +365,49 @@ fun SettingsScreen(
         }
     }
 
+    if (editSharedName) {
+        var name by rememberSaveable { mutableStateOf(prefs.sharedName.orEmpty()) }
+        AlertDialog(
+            onDismissRequest = { editSharedName = false },
+            modifier = Modifier.dialogWidth(),
+            properties = DialogProperties(usePlatformDefaultWidth = false),
+            title = { Text(stringResource(R.string.settings_shared_name)) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it.take(SharedRules.MAX_NAME) },
+                    label = { Text(stringResource(R.string.shared_your_name)) },
+                    supportingText = { Text(stringResource(R.string.shared_your_name_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().testTag("settings_shared_name_field"),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        editSharedName = false
+                        viewModel.setSharedName(name)
+                    },
+                    enabled = name.isNotBlank(),
+                    modifier = Modifier.testTag("settings_shared_name_save"),
+                ) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = { TextButton(onClick = { editSharedName = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    if (confirmSharedDelete) {
+        ConfirmDialog(
+            title = stringResource(R.string.settings_shared_delete),
+            body = stringResource(R.string.settings_shared_delete_body),
+            confirmLabel = stringResource(R.string.action_delete),
+            destructive = true,
+            onConfirm = {
+                confirmSharedDelete = false
+                viewModel.deleteSharedData()
+            },
+            onDismiss = { confirmSharedDelete = false },
+        )
+    }
     if (showAutoBackup) {
         AlertDialog(
             onDismissRequest = { showAutoBackup = false },
