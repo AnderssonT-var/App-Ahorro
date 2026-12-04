@@ -16,10 +16,12 @@ def write(folder, idx):
     lines = ['<?xml version="1.0" encoding="utf-8"?>', "<!-- Generado por tools/gen_strings.py: edita tools/strings_data.py -->", "<resources>"]
     for row in S:
         k, text = row[0], row[idx]
-        attrs = ' translatable="false"' if k in ("app_name",) and idx == 2 else ""
-        if k == "app_name" and idx == 2:
+        # Los nombres propios no se traducen: van solo en values/ con translatable="false".
+        untranslatable = k in ("app_name", "about_signature", "about_company", "pro_name", "language_es", "language_en")
+        if untranslatable and idx == 2:
             continue
-        lines.append(f'    <string name="{k}"{attrs if idx == 1 else ""}>{esc(text)}</string>')
+        attrs = ' translatable="false"' if untranslatable else ""
+        lines.append(f'    <string name="{k}"{attrs}>{esc(text)}</string>')
     for k, es, en in P:
         forms = es if idx == 1 else en
         lines.append(f'    <plurals name="{k}">')

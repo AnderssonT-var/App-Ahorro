@@ -62,7 +62,6 @@ interface GoalDao {
     @Query("UPDATE goals SET updated_at = :now WHERE id = :id")
     suspend fun touch(id: Long, now: Long)
 
-
     @Query("UPDATE goals SET milestones_seen = milestones_seen | :mask WHERE id = :id")
     suspend fun markMilestonesSeen(id: Long, mask: Int)
 

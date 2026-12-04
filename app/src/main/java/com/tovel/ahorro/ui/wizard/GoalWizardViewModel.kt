@@ -23,22 +23,22 @@ import com.tovel.ahorro.domain.TableGenerator
 import com.tovel.ahorro.domain.TableStyle
 import com.tovel.ahorro.ui.navigation.WizardRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.time.LocalDate
-import javax.inject.Inject
 
 enum class WizardStep { TEMPLATE, TABLE, DETAILS, APPEARANCE, PREVIEW }
 
@@ -162,7 +162,18 @@ class GoalWizardViewModel @Inject constructor(
 
     fun setName(value: String) = update { it.copy(name = value.take(GoalRepository.MAX_NAME)) }
     fun setAmount(value: String) = update { it.copy(amountText = value) }
-    fun setStyle(style: TableStyle) = update { it.copy(style = style, autoCells = if (style == TableStyle.PATTERN) false else it.autoCells) }
+    fun setStyle(style: TableStyle) = update {
+        it.copy(
+            style = style,
+            autoCells = if (style ==
+                TableStyle.PATTERN
+            ) {
+                false
+            } else {
+                it.autoCells
+            },
+        )
+    }
     fun setCells(value: String) = update { it.copy(cellsText = value.filter { c -> c.isDigit() }.take(3)) }
     fun setAutoCells(auto: Boolean) = update { it.copy(autoCells = auto) }
     fun setDeadline(day: LocalDate?) = update { it.copy(deadlineEpochDay = day?.toEpochDay()) }
@@ -172,12 +183,19 @@ class GoalWizardViewModel @Inject constructor(
     fun setTheme(theme: GoalTheme) {
         viewModelScope.launch {
             val pro = billing.isPro.value || settings.current().proCached
-            if (FreeLimits.canUseTheme(theme, pro)) update { it.copy(theme = theme) } else _events.trySend(WizardEvent.NeedsPro(ProFeature.ALL_THEMES))
+            if (FreeLimits.canUseTheme(theme, pro)) {
+                update {
+                    it.copy(theme = theme)
+                }
+            } else {
+                _events.trySend(WizardEvent.NeedsPro(ProFeature.ALL_THEMES))
+            }
         }
     }
 
     fun requestCover(): Boolean {
-        val pro = billing.isPro.value
+        // Estado en vivo o en caché: justo al abrir la app la revalidación con Play aún puede estar en curso.
+        val pro = billing.isPro.value || ui.value?.isPro == true
         if (!pro) _events.trySend(WizardEvent.NeedsPro(ProFeature.COVER_PHOTO))
         return pro
     }

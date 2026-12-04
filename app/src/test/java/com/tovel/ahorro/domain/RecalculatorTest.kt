@@ -1,18 +1,36 @@
 package com.tovel.ahorro.domain
 
+import java.time.Instant
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.Instant
-import java.time.LocalDate
 
 class RecalculatorTest {
     private val usd = AppCurrency.USD
     private val now = Instant.parse("2026-12-04T12:00:00Z")
     private val day = LocalDate.of(2026, 12, 4)
 
-    private fun goal(amounts: List<Long>, checked: Set<Int>, extraDeposits: List<Long> = emptyList(), style: TableStyle = TableStyle.SEQUENTIAL): Goal {
-        val cells = amounts.mapIndexed { i, a -> Cell(id = i + 1L, position = i, amountCents = a, checkedDepositId = if (i in checked) 100L + i else null) }
+    private fun goal(
+        amounts: List<Long>,
+        checked: Set<Int>,
+        extraDeposits: List<Long> = emptyList(),
+        style: TableStyle = TableStyle.SEQUENTIAL,
+    ): Goal {
+        val cells = amounts.mapIndexed { i, a ->
+            Cell(
+                id = i + 1L,
+                position = i,
+                amountCents = a,
+                checkedDepositId = if (i in
+                    checked
+                ) {
+                    100L + i
+                } else {
+                    null
+                },
+            )
+        }
         val cellDeposits = cells.filter { it.isChecked }.map {
             Deposit(it.checkedDepositId!!, 1, it.amountCents, DepositType.CELL, day, now, cellId = it.id)
         }

@@ -38,7 +38,6 @@ import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -157,10 +156,16 @@ fun HomeScreen(
                 }
                 if (state.archived.isNotEmpty()) {
                     item {
-                        TextButton(onClick = { showArchived = !showArchived }, modifier = Modifier.heightIn(min = 48.dp).testTag("toggle_archived")) {
+                        TextButton(onClick = {
+                            showArchived = !showArchived
+                        }, modifier = Modifier.heightIn(min = 48.dp).testTag("toggle_archived")) {
                             Text(pluralStringResource(R.plurals.home_archived, state.archived.size, state.archived.size))
                             Spacer(Modifier.width(4.dp))
-                            AppIcon(if (showArchived) R.drawable.ic_expand_less else R.drawable.ic_expand_more, contentDescription = null, tint = colors.accent)
+                            AppIcon(
+                                if (showArchived) R.drawable.ic_expand_less else R.drawable.ic_expand_more,
+                                contentDescription = null,
+                                tint = colors.accent,
+                            )
                         }
                     }
                     if (showArchived) {
@@ -188,7 +193,12 @@ private fun TotalCard(state: HomeState) {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            pluralStringResource(R.plurals.home_total_of, state.active.size, MoneyFormatter.format(state.totalTarget, state.currency), state.active.size),
+            pluralStringResource(
+                R.plurals.home_total_of,
+                state.active.size,
+                MoneyFormatter.format(state.totalTarget, state.currency),
+                state.active.size,
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.muted,
         )
@@ -219,7 +229,12 @@ fun GoalCard(goal: GoalSummary, currency: AppCurrency, onClick: () -> Unit, modi
         Column(Modifier.animateContentSize(tween(if (reduce) 0 else Motion.MEDIUM))) {
             if (cover != null) {
                 Box(Modifier.fillMaxWidth().aspectRatio(3.2f)) {
-                    Image(cover.asImageBitmap(), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+                    Image(
+                        cover.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x66000000)))))
                 }
             }
@@ -228,9 +243,19 @@ fun GoalCard(goal: GoalSummary, currency: AppCurrency, onClick: () -> Unit, modi
                     GoalBadge(goal.icon, goal.theme, size = 42.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(goal.name, style = MaterialTheme.typography.titleMedium, color = colors.text, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(
-                            stringResource(R.string.goal_saved_of, MoneyFormatter.format(goal.savedCents, currency), MoneyFormatter.format(goal.targetCents, currency)),
+                            goal.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.text,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            stringResource(
+                                R.string.goal_saved_of,
+                                MoneyFormatter.format(goal.savedCents, currency),
+                                MoneyFormatter.format(goal.targetCents, currency),
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = colors.muted,
                         )
@@ -273,7 +298,12 @@ private fun FreeLimitHint(onClick: () -> Unit) {
     ) {
         AppIcon(R.drawable.ic_workspace_premium, contentDescription = null, tint = colors.accent, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.home_free_limit), style = MaterialTheme.typography.bodyMedium, color = colors.text, modifier = Modifier.weight(1f))
+        Text(
+            stringResource(R.string.home_free_limit),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.text,
+            modifier = Modifier.weight(1f),
+        )
         AppIcon(R.drawable.ic_chevron_right, contentDescription = null, tint = colors.muted)
     }
 }

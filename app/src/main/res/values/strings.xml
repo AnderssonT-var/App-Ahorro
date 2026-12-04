@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Generado por tools/gen_strings.py: edita tools/strings_data.py -->
 <resources>
-    <string name="app_name">Ahorro</string>
+    <string name="app_name" translatable="false">Ahorro</string>
     <string name="action_back">Atrás</string>
     <string name="action_cancel">Cancelar</string>
     <string name="action_close">Cerrar</string>
@@ -82,7 +82,6 @@
     <string name="wizard_motivation_hint">Ej.: Para mi viaje a la playa</string>
     <string name="wizard_preview_title">Vista previa</string>
     <string name="wizard_preview_cells">Primeras casillas</string>
-    <string name="wizard_more_cells">+%1$d más</string>
     <string name="error_amount">Escribe un monto válido mayor que cero.</string>
     <string name="error_cells">Elige entre 1 y 365 casillas.</string>
     <string name="error_cells_too_many">Hay más casillas que monto para repartir.</string>
@@ -202,8 +201,8 @@
     <string name="theme_mode_dark">Oscuro</string>
     <string name="settings_language">Idioma</string>
     <string name="language_system">Idioma del teléfono</string>
-    <string name="language_es">Español</string>
-    <string name="language_en">English</string>
+    <string name="language_es" translatable="false">Español</string>
+    <string name="language_en" translatable="false">English</string>
     <string name="settings_security">Seguridad</string>
     <string name="settings_biometric">Bloqueo biométrico</string>
     <string name="settings_biometric_body">Pide tu huella, rostro o PIN al abrir Ahorro.</string>
@@ -232,7 +231,7 @@
     <string name="backup_import_wrong_app">Ese archivo es de otra app.</string>
     <string name="backup_import_confirm_title">¿Reemplazar tus datos?</string>
     <string name="backup_import_confirm">Reemplazar</string>
-    <string name="pro_name">Ahorro Pro</string>
+    <string name="pro_name" translatable="false">Ahorro Pro</string>
     <string name="pro_subtitle">Todo lo que necesitas para cumplir todas tus metas.</string>
     <string name="pro_feature_goals">Metas ilimitadas</string>
     <string name="pro_feature_themes">Los 6 temas de color</string>
@@ -259,8 +258,8 @@
     <string name="about_title">Acerca de</string>
     <string name="about_version">Versión %1$s</string>
     <string name="about_body">Ahorro guarda tus metas solo en este teléfono. Sin cuentas, sin servidores y sin datos personales.</string>
-    <string name="about_signature">Desarrollado por A.T.</string>
-    <string name="about_company">Tovel</string>
+    <string name="about_signature" translatable="false">Desarrollado por A.T.</string>
+    <string name="about_company" translatable="false">Tovel</string>
     <string name="lock_title">Ahorro está bloqueado</string>
     <string name="lock_body">Desbloquea para ver tus metas.</string>
     <string name="lock_unlock">Desbloquear</string>
@@ -349,6 +348,11 @@
         <item quantity="one">Se reemplazarán todas tus metas actuales por %1$d meta del respaldo.</item>
         <item quantity="many">Se reemplazarán todas tus metas actuales por las %1$d metas del respaldo.</item>
         <item quantity="other">Se reemplazarán todas tus metas actuales por las %1$d metas del respaldo.</item>
+    </plurals>
+    <plurals name="wizard_more_cells">
+        <item quantity="one">+%1$d más</item>
+        <item quantity="many">+%1$d más</item>
+        <item quantity="other">+%1$d más</item>
     </plurals>
     <plurals name="pdf_goal_count">
         <item quantity="one">%1$d meta</item>

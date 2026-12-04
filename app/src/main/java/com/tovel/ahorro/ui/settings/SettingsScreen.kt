@@ -51,11 +51,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.core.os.LocaleListCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -95,10 +97,16 @@ private enum class Picker { NONE, CURRENCY, THEME, LANGUAGE, REMINDER_DAYS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenPro: (String) -> Unit, onOpenAbout: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    onBack: () -> Unit,
+    onOpenPro: (String) -> Unit,
+    onOpenAbout: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val colors = LocalAhorroColors.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val activity = context as? Activity
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -114,7 +122,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: (String) -> Unit, onOpenAbout:
     }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.setReminders(granted)
-        if (!granted) scope.launch { snackbar.showSnackbar(context.getString(R.string.reminders_permission_denied)) }
+        if (!granted) scope.launch { snackbar.showSnackbar(resources.getString(R.string.reminders_permission_denied)) }
     }
 
     LaunchedEffect(Unit) {
@@ -122,7 +130,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: (String) -> Unit, onOpenAbout:
             when (e) {
                 is SettingsEvent.Message -> launch {
                     snackbar.currentSnackbarData?.dismiss()
-                    snackbar.showSnackbar(context.getString(e.message))
+                    snackbar.showSnackbar(resources.getString(e.message))
                 }
                 is SettingsEvent.NeedsPro -> onOpenPro(e.feature.name)
                 is SettingsEvent.ConfirmImport -> pendingImport = e
@@ -153,13 +161,28 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: (String) -> Unit, onOpenAbout:
             ) {
                 item {
                     Group(stringResource(R.string.settings_preferences)) {
-                        SettingRow(R.drawable.ic_payments, stringResource(R.string.settings_currency), stringResource(currencyNameRes(prefs.currency)), "settings_currency") {
+                        SettingRow(
+                            R.drawable.ic_payments,
+                            stringResource(R.string.settings_currency),
+                            stringResource(currencyNameRes(prefs.currency)),
+                            "settings_currency",
+                        ) {
                             picker = Picker.CURRENCY
                         }
-                        SettingRow(R.drawable.ic_palette, stringResource(R.string.settings_theme), stringResource(themeModeRes(prefs.themeMode)), "settings_theme") {
+                        SettingRow(
+                            R.drawable.ic_palette,
+                            stringResource(R.string.settings_theme),
+                            stringResource(themeModeRes(prefs.themeMode)),
+                            "settings_theme",
+                        ) {
                             picker = Picker.THEME
                         }
-                        SettingRow(R.drawable.ic_language, stringResource(R.string.settings_language), currentLanguageLabel(), "settings_language") {
+                        SettingRow(
+                            R.drawable.ic_language,
+                            stringResource(R.string.settings_language),
+                            currentLanguageLabel(),
+                            "settings_language",
+                        ) {
                             picker = Picker.LANGUAGE
                         }
                     }
@@ -179,12 +202,12 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: (String) -> Unit, onOpenAbout:
                             } else if (viewModel.canEnableBiometric()) {
                                 val fragmentActivity = activity as? androidx.fragment.app.FragmentActivity
                                 if (fragmentActivity == null || !BiometricAuth.isAvailable(context)) {
-                                    scope.launch { snackbar.showSnackbar(context.getString(R.string.settings_biometric_unavailable)) }
+                                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.settings_biometric_unavailable)) }
                                 } else {
                                     BiometricAuth.authenticate(
                                         fragmentActivity,
-                                        context.getString(R.string.settings_biometric_confirm),
-                                        context.getString(R.string.lock_prompt_subtitle),
+                                        resources.getString(R.string.settings_biometric_confirm),
+                                        resources.getString(R.string.lock_prompt_subtitle),
                                         onSuccess = { viewModel.setBiometric(true) },
                                         onFailure = {},
                                     )
@@ -220,18 +243,42 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: (String) -> Unit, onOpenAbout:
                 }
                 item {
                     Group(stringResource(R.string.settings_data)) {
-                        SettingRow(R.drawable.ic_upload, stringResource(R.string.settings_export), null, "settings_export", pro = !state.isPro) {
+                        SettingRow(
+                            R.drawable.ic_upload,
+                            stringResource(R.string.settings_export),
+                            null,
+                            "settings_export",
+                            pro = !state.isPro,
+                        ) {
                             if (viewModel.canBackup()) exportLauncher.launch(viewModel.backupFileName())
                         }
-                        SettingRow(R.drawable.ic_download, stringResource(R.string.settings_import), null, "settings_import", pro = !state.isPro) {
-                            if (viewModel.canBackup()) importLauncher.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+                        SettingRow(
+                            R.drawable.ic_download,
+                            stringResource(R.string.settings_import),
+                            null,
+                            "settings_import",
+                            pro = !state.isPro,
+                        ) {
+                            if (viewModel.canBackup()) {
+                                importLauncher.launch(
+                                    arrayOf("application/json", "text/plain", "application/octet-stream"),
+                                )
+                            }
                         }
-                        SettingRow(R.drawable.ic_picture_as_pdf, stringResource(R.string.settings_pdf_all), null, "settings_pdf", pro = !state.isPro) {
+                        SettingRow(
+                            R.drawable.ic_picture_as_pdf,
+                            stringResource(R.string.settings_pdf_all),
+                            null,
+                            "settings_pdf",
+                            pro = !state.isPro,
+                        ) {
                             if (viewModel.canPdf()) {
                                 scope.launch {
-                                    runCatching { PdfReportGenerator(context).generate(viewModel.goalsForPdf(), prefs.currency, viewModel.today()) }
+                                    runCatching {
+                                        PdfReportGenerator(context).generate(viewModel.goalsForPdf(), prefs.currency, viewModel.today())
+                                    }
                                         .onSuccess { ShareUtils.sharePdf(context, it) }
-                                        .onFailure { snackbar.showSnackbar(context.getString(R.string.pdf_error)) }
+                                        .onFailure { snackbar.showSnackbar(resources.getString(R.string.pdf_error)) }
                                 }
                             }
                         }
@@ -245,9 +292,16 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: (String) -> Unit, onOpenAbout:
                             stringResource(if (state.isPro) R.string.settings_pro_active else R.string.settings_pro_get),
                             "settings_pro",
                         ) { onOpenPro(ProFeature.NO_ADS.name) }
-                        SettingRow(R.drawable.ic_restore, stringResource(R.string.pro_restore), null, "settings_restore") { viewModel.restorePurchase() }
+                        SettingRow(R.drawable.ic_restore, stringResource(R.string.pro_restore), null, "settings_restore") {
+                            viewModel.restorePurchase()
+                        }
                         if (state.privacyOptionsRequired && !state.isPro && activity != null) {
-                            SettingRow(R.drawable.ic_privacy_tip, stringResource(R.string.settings_ads_privacy), null, "settings_ads_privacy") {
+                            SettingRow(
+                                R.drawable.ic_privacy_tip,
+                                stringResource(R.string.settings_ads_privacy),
+                                null,
+                                "settings_ads_privacy",
+                            ) {
                                 EntryPointAccessors.fromApplication(context, AdsEntryPoint::class.java).ads().showPrivacyOptions(activity)
                             }
                         }
@@ -307,7 +361,9 @@ fun SettingsScreen(onBack: () -> Unit, onOpenPro: (String) -> Unit, onOpenAbout:
                 },
                 onSelect = {
                     picker = Picker.NONE
-                    AppCompatDelegate.setApplicationLocales(if (it.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(it))
+                    AppCompatDelegate.setApplicationLocales(
+                        if (it.isEmpty()) LocaleListCompat.getEmptyLocaleList() else LocaleListCompat.forLanguageTags(it),
+                    )
                 },
                 onDismiss = { picker = Picker.NONE },
             )
@@ -360,7 +416,7 @@ private fun rateApp(activity: Activity) {
         if (request.isSuccessful) {
             manager.launchReviewFlow(activity, request.result)
         } else {
-            val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${activity.packageName}"))
+            val market = Intent(Intent.ACTION_VIEW, "market://details?id=${activity.packageName}".toUri())
             runCatching { activity.startActivity(market) }.onFailure {
                 ShareUtils.openUrl(activity, "https://play.google.com/store/apps/details?id=${activity.packageName}")
             }
@@ -380,7 +436,9 @@ private fun Group(title: String, content: @Composable () -> Unit) {
 private fun SettingRow(icon: Int, title: String, value: String?, tag: String, pro: Boolean = false, onClick: () -> Unit) {
     val colors = LocalAhorroColors.current
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp).testTag(tag),
+        Modifier.fillMaxWidth().clickable(
+            onClick = onClick,
+        ).heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AppIcon(icon, contentDescription = null, tint = colors.accent)
@@ -389,13 +447,28 @@ private fun SettingRow(icon: Int, title: String, value: String?, tag: String, pr
             Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.text)
             if (value != null) Text(value, style = MaterialTheme.typography.bodySmall, color = colors.muted)
         }
-        if (pro) AppIcon(R.drawable.ic_workspace_premium, contentDescription = stringResource(R.string.a11y_pro_locked), tint = colors.accent, modifier = Modifier.size(18.dp))
+        if (pro) {
+            AppIcon(
+                R.drawable.ic_workspace_premium,
+                contentDescription = stringResource(R.string.a11y_pro_locked),
+                tint = colors.accent,
+                modifier = Modifier.size(18.dp),
+            )
+        }
         AppIcon(R.drawable.ic_chevron_right, contentDescription = null, tint = colors.muted)
     }
 }
 
 @Composable
-private fun SwitchRow(icon: Int, title: String, body: String, checked: Boolean, tag: String, pro: Boolean = false, onChange: (Boolean) -> Unit) {
+private fun SwitchRow(
+    icon: Int,
+    title: String,
+    body: String,
+    checked: Boolean,
+    tag: String,
+    pro: Boolean = false,
+    onChange: (Boolean) -> Unit,
+) {
     val colors = LocalAhorroColors.current
     Row(
         Modifier.fillMaxWidth().selectable(selected = checked, onClick = { onChange(!checked) }, role = Role.Switch)
@@ -409,7 +482,12 @@ private fun SwitchRow(icon: Int, title: String, body: String, checked: Boolean, 
             Text(body, style = MaterialTheme.typography.bodySmall, color = colors.muted)
         }
         if (pro) {
-            AppIcon(R.drawable.ic_workspace_premium, contentDescription = stringResource(R.string.a11y_pro_locked), tint = colors.accent, modifier = Modifier.size(18.dp))
+            AppIcon(
+                R.drawable.ic_workspace_premium,
+                contentDescription = stringResource(R.string.a11y_pro_locked),
+                tint = colors.accent,
+                modifier = Modifier.size(18.dp),
+            )
             Spacer(Modifier.width(8.dp))
         }
         Switch(checked = checked, onCheckedChange = null)
@@ -433,7 +511,9 @@ private fun <T> ChoiceDialog(
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 options.forEach { option ->
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(selected = option == selected, onClick = { onSelect(option) }, role = Role.RadioButton),
+                        Modifier.fillMaxWidth().heightIn(min = 52.dp).selectable(selected = option == selected, onClick = {
+                            onSelect(option)
+                        }, role = Role.RadioButton),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         RadioButton(selected = option == selected, onClick = null)

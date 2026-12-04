@@ -46,7 +46,10 @@ enum class GoalIcon(val key: String) {
 
     companion object {
         /** Íconos que se muestran en el selector (los de tema también son válidos). */
-        val pickable = listOf(SAVINGS, TARGET, FLAG, CAR, FLIGHT, HOME, MOTORCYCLE, SCHOOL, HEALTH, GIFT, FAVORITE, WORK, AUTO_AWESOME, BEACH, PHONE, PETS)
+        private val travelAndHome = listOf(SAVINGS, TARGET, FLAG, CAR, FLIGHT, HOME, MOTORCYCLE, SCHOOL)
+        private val lifeAndExtras = listOf(HEALTH, GIFT, FAVORITE, WORK, AUTO_AWESOME, BEACH, PHONE, PETS)
+        val pickable = travelAndHome + lifeAndExtras
+
         fun fromKey(key: String?): GoalIcon? = entries.firstOrNull { it.key == key }
     }
 }

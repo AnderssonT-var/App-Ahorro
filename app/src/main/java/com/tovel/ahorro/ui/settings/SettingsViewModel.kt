@@ -20,18 +20,18 @@ import com.tovel.ahorro.domain.Goal
 import com.tovel.ahorro.domain.ProFeature
 import com.tovel.ahorro.work.WorkScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.LocalDate
-import javax.inject.Inject
 
 data class SettingsState(
     val settings: AppSettings = AppSettings(),
@@ -118,13 +118,15 @@ class SettingsViewModel @Inject constructor(
             }
             when (val result = withContext(Dispatchers.Default) { BackupCodec.decode(text) }) {
                 is BackupResult.Valid -> _events.trySend(SettingsEvent.ConfirmImport(result.goals.size, result))
-                is BackupResult.Invalid -> _events.trySend(SettingsEvent.Message(
-                    when (result.reason) {
-                        BackupResult.Reason.NEWER_VERSION -> R.string.backup_import_newer
-                        BackupResult.Reason.WRONG_APP -> R.string.backup_import_wrong_app
-                        else -> R.string.backup_import_invalid
-                    },
-                ))
+                is BackupResult.Invalid -> _events.trySend(
+                    SettingsEvent.Message(
+                        when (result.reason) {
+                            BackupResult.Reason.NEWER_VERSION -> R.string.backup_import_newer
+                            BackupResult.Reason.WRONG_APP -> R.string.backup_import_wrong_app
+                            else -> R.string.backup_import_invalid
+                        },
+                    ),
+                )
             }
         }
     }

@@ -7,14 +7,17 @@ import com.tovel.ahorro.data.settings.SettingsStore
 import com.tovel.ahorro.data.settings.ThemeMode
 import com.tovel.ahorro.domain.AppCurrency
 import com.tovel.ahorro.work.WorkScheduler
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.update
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 
 /** Reloj controlable: se puede avanzar días o cambiar de zona horaria. */
-class FakeTime(var instant: Instant = Instant.parse("2026-12-04T15:00:00Z"), var zoneId: ZoneId = ZoneId.of("America/Guayaquil")) : TimeProvider {
+class FakeTime(
+    var instant: Instant = Instant.parse("2026-12-04T15:00:00Z"),
+    var zoneId: ZoneId = ZoneId.of("America/Guayaquil"),
+) : TimeProvider {
     override fun now(): Instant = instant
     override fun zone(): ZoneId = zoneId
     fun plusDays(days: Long) {

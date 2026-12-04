@@ -56,12 +56,12 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
-import javax.inject.Singleton
 
 @EntryPoint
 @InstallIn(SingletonComponent::class)
@@ -104,20 +104,36 @@ private fun WidgetContent(state: WidgetState) {
     ) {
         when {
             !state.isPro -> {
-                Text(context.getString(R.string.app_name), style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp))
+                Text(
+                    context.getString(R.string.app_name),
+                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+                )
                 Spacer(GlanceModifier.height(6.dp))
-                Text(context.getString(R.string.widget_pro_only), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp))
+                Text(
+                    context.getString(R.string.widget_pro_only),
+                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
+                )
             }
             goal == null -> {
-                Text(context.getString(R.string.app_name), style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp))
+                Text(
+                    context.getString(R.string.app_name),
+                    style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+                )
                 Spacer(GlanceModifier.height(6.dp))
-                Text(context.getString(R.string.widget_empty), style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp))
+                Text(
+                    context.getString(R.string.widget_empty),
+                    style = TextStyle(color = GlanceTheme.colors.onSurfaceVariant, fontSize = 13.sp),
+                )
             }
             else -> {
                 Row(verticalAlignment = Alignment.Vertical.CenterVertically, modifier = GlanceModifier.fillMaxWidth()) {
                     Image(ImageProvider(iconRes(goal.icon)), contentDescription = null, modifier = GlanceModifier.size(20.dp))
                     Spacer(GlanceModifier.width(8.dp))
-                    Text(goal.name, maxLines = 1, style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp))
+                    Text(
+                        goal.name,
+                        maxLines = 1,
+                        style = TextStyle(color = GlanceTheme.colors.onSurface, fontWeight = FontWeight.Bold, fontSize = 15.sp),
+                    )
                 }
                 Spacer(GlanceModifier.height(8.dp))
                 Text(
@@ -148,7 +164,10 @@ private fun WidgetContent(state: WidgetState) {
                             .clickable(actionRunCallback<MarkNextCellAction>(actionParametersOf(MarkNextCellAction.GOAL_ID to goal.id))),
                     )
                 } else {
-                    Text(context.getString(R.string.goal_completed), style = TextStyle(color = GlanceTheme.colors.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp))
+                    Text(
+                        context.getString(R.string.goal_completed),
+                        style = TextStyle(color = GlanceTheme.colors.primary, fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                    )
                 }
             }
         }

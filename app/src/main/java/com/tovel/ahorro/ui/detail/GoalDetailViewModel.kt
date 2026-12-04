@@ -26,18 +26,18 @@ import com.tovel.ahorro.domain.Streak
 import com.tovel.ahorro.domain.StreakInfo
 import com.tovel.ahorro.ui.navigation.DetailRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import javax.inject.Inject
 
 data class DetailState(
     val loaded: Boolean = false,
@@ -116,12 +116,16 @@ class GoalDetailViewModel @Inject constructor(
     fun toggleCell(cell: Cell) {
         viewModelScope.launch {
             when (val result = repository.toggleCell(goalId, cell.id)) {
-                is ToggleResult.Checked -> _events.trySend(DetailEvent.Undoable(R.string.snack_cell_checked) {
-                    repository.deleteDeposit(result.depositId)
-                })
-                is ToggleResult.Unchecked -> _events.trySend(DetailEvent.Undoable(R.string.snack_cell_unchecked) {
-                    repository.restoreDeposit(result.removed)
-                })
+                is ToggleResult.Checked -> _events.trySend(
+                    DetailEvent.Undoable(R.string.snack_cell_checked) {
+                        repository.deleteDeposit(result.depositId)
+                    },
+                )
+                is ToggleResult.Unchecked -> _events.trySend(
+                    DetailEvent.Undoable(R.string.snack_cell_unchecked) {
+                        repository.restoreDeposit(result.removed)
+                    },
+                )
                 ToggleResult.NotFound -> Unit
             }
         }

@@ -48,7 +48,9 @@ fun AboutScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = { Text(stringResource(R.string.about_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) { AppIcon(R.drawable.ic_arrow_back, contentDescription = stringResource(R.string.action_back)) }
+                    IconButton(onClick = onBack) {
+                        AppIcon(R.drawable.ic_arrow_back, contentDescription = stringResource(R.string.action_back))
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.bg),
             )
@@ -67,11 +69,25 @@ fun AboutScreen(onBack: () -> Unit) {
                 )
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium, color = colors.text)
-                Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                Text(
+                    stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.muted,
+                )
                 Spacer(Modifier.height(20.dp))
-                Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium, color = colors.text, textAlign = TextAlign.Center)
+                Text(
+                    stringResource(R.string.about_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.text,
+                    textAlign = TextAlign.Center,
+                )
                 Spacer(Modifier.height(20.dp))
-                Text(stringResource(R.string.about_signature), style = MaterialTheme.typography.titleMedium, color = colors.text, modifier = Modifier.testTag("about_signature"))
+                Text(
+                    stringResource(R.string.about_signature),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.text,
+                    modifier = Modifier.testTag("about_signature"),
+                )
                 Text(stringResource(R.string.about_company), style = MaterialTheme.typography.bodySmall, color = colors.muted)
                 Spacer(Modifier.height(16.dp))
                 TextButton(onClick = { ShareUtils.openUrl(context, BuildConfig.PRIVACY_URL) }, modifier = Modifier.heightIn(min = 48.dp)) {

@@ -86,7 +86,6 @@ S = [
 ("wizard_motivation_hint", "Ej.: Para mi viaje a la playa", "E.g. For my beach trip"),
 ("wizard_preview_title", "Vista previa", "Preview"),
 ("wizard_preview_cells", "Primeras casillas", "First boxes"),
-("wizard_more_cells", "+%1$d más", "+%1$d more"),
 ("error_amount", "Escribe un monto válido mayor que cero.", "Enter a valid amount greater than zero."),
 ("error_cells", "Elige entre 1 y 365 casillas.", "Choose between 1 and 365 boxes."),
 ("error_cells_too_many", "Hay más casillas que monto para repartir.", "There are more boxes than amount to split."),
@@ -323,5 +322,6 @@ P = [
 ("reminder_body", {"one": "Llevas %1$d día sin ahorrar. Marca una casilla hoy.", "many": "Llevas %1$d días sin ahorrar. Marca una casilla hoy.", "other": "Llevas %1$d días sin ahorrar. Marca una casilla hoy."}, {"one": "It’s been %1$d day since you last saved. Tick a box today.", "other": "It’s been %1$d days since you last saved. Tick a box today."}),
 ("settings_reminder_days_value", {"one": "%1$d día sin ahorrar", "many": "%1$d días sin ahorrar", "other": "%1$d días sin ahorrar"}, {"one": "%1$d day without saving", "other": "%1$d days without saving"}),
 ("backup_import_confirm_body", {"one": "Se reemplazarán todas tus metas actuales por %1$d meta del respaldo.", "many": "Se reemplazarán todas tus metas actuales por las %1$d metas del respaldo.", "other": "Se reemplazarán todas tus metas actuales por las %1$d metas del respaldo."}, {"one": "All your current goals will be replaced by %1$d goal from the backup.", "other": "All your current goals will be replaced by the %1$d goals from the backup."}),
+("wizard_more_cells", {"one": "+%1$d más", "many": "+%1$d más", "other": "+%1$d más"}, {"one": "+%1$d more", "other": "+%1$d more"}),
 ("pdf_goal_count", {"one": "%1$d meta", "many": "%1$d metas", "other": "%1$d metas"}, {"one": "%1$d goal", "other": "%1$d goals"}),
 ]

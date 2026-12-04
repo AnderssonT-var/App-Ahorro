@@ -54,12 +54,12 @@ import com.tovel.ahorro.ui.components.currencyNameRes
 import com.tovel.ahorro.ui.theme.LocalAhorroColors
 import com.tovel.ahorro.ui.theme.LocalReduceMotion
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(private val settings: SettingsStore) : ViewModel() {
@@ -108,7 +108,17 @@ fun OnboardingScreen(onFinished: (createGoal: Boolean) -> Unit, viewModel: Onboa
             Spacer(Modifier.height(16.dp))
             if (pager.currentPage < 2) {
                 Button(
-                    onClick = { scope.launch { if (reduce) pager.scrollToPage(pager.currentPage + 1) else pager.animateScrollToPage(pager.currentPage + 1) } },
+                    onClick = {
+                        scope.launch {
+                            if (reduce) {
+                                pager.scrollToPage(pager.currentPage + 1)
+                            } else {
+                                pager.animateScrollToPage(
+                                    pager.currentPage + 1,
+                                )
+                            }
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("onboarding_next"),
                 ) { Text(stringResource(R.string.onboarding_next)) }
                 Spacer(Modifier.height(48.dp))

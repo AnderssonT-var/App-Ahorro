@@ -98,6 +98,8 @@ android {
 
     androidResources {
         generateLocaleConfig = true
+        // Solo español e inglés (las librerías traen decenas de idiomas a medio traducir).
+        localeFilters += listOf("es", "en")
     }
 
     sourceSets {
@@ -122,7 +124,9 @@ android {
         abortOnError = true
         warningsAsErrors = false
         checkReleaseBuilds = true
-        disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "ObsoleteLintCustomCheck")
+        // OldTargetApi: targetSdk 36 es el que exige Google Play hoy (ver DECISIONES.md).
+        disable +=
+            setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "ObsoleteLintCustomCheck", "OldTargetApi")
     }
 
     packaging {

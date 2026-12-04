@@ -26,3 +26,30 @@ Decisiones tomadas sin consultar, con su motivo. Fecha: 4 de diciembre de 2026.
 15. Ritmo semanal: lo que falta entre las semanas que quedan (hoy incluido), redondeado hacia arriba.
 16. Depósitos programados: la ocurrencia n siempre cae en inicio + n semanas/meses (sin deriva 31 → 28 → 28). Se identifican por índice, así nunca se duplican. Al crear un programa con fecha pasada no se cobran fechas atrasadas.
 17. Recordatorio inteligente: aviso a partir de las 19:00 si lleva X días sin ahorrar (1, 2, 3, 5 o 7; por defecto 2), máximo uno al día.
+
+## Diseño y accesibilidad
+18. Paleta tomada de la app de iPhone. Para cumplir contraste AA (4,5:1) se oscurecieron un poco el gris de textos secundarios (#74777B → #63666A) y los tonos de los temas Océano, Amanecer, Baya, Ámbar y Grafito cuando se usan como texto en modo claro. Los textos blancos van siempre sobre el tono profundo de cada tema (≥ 7,5:1).
+19. Íconos: Material Symbols Rounded (licencia Apache 2.0) convertidos a vectores; solo los que se usan.
+20. Ícono de la app: diseño original (tabla de 3×3 casillas, seis marcadas) sobre degradado salvia; mismo dibujo como ícono monocromático.
+21. Animaciones de 150–300 ms; con "quitar animaciones" del sistema se desactivan (hitos, transiciones, barras).
+22. Tablets: el contenido se centra con un ancho máximo de 720 dp.
+23. Los diálogos con campos de texto usan ancho fijo: con el ancho por defecto de la plataforma, un campo a todo el ancho entraba en un ciclo de medida (hallado por las pruebas).
+
+## Gratis y Pro
+24. Gratis: 2 metas activas (las archivadas no cuentan; desarchivar o duplicar cuenta como crear). Temas gratis: Salvia y Océano.
+25. Si se pierde Pro (reembolso), nada se borra: las metas siguen, pero no se crean más de 2 activas, los programados se pausan, el bloqueo deja de exigirse y el widget muestra un aviso.
+26. Pro se guarda en caché local (DataStore) y se revalida con queryPurchases al abrir la app y al abrir la pantalla Pro. Sin conexión se mantiene el valor en caché. Una compra pendiente nunca concede Pro.
+27. La lógica de compra (reconocer, pendiente, conceder, revocar) es una función pura (`PurchaseLogic`) probada por separado; la conexión con Play queda en `PlayBillingRepository`.
+28. AdMob: en debug siempre IDs de prueba de Google. En release se leen de `ads.properties` (fuera de git); si falta, se usan los de prueba y Gradle avisa. Nunca hay IDs reales en el repositorio.
+29. El banner solo se carga después del consentimiento UMP y nunca para usuarios Pro. Si UMP lo exige (por ejemplo, en la UE), en Ajustes aparece "Opciones de privacidad de anuncios".
+30. Se quitó el servicio en primer plano que agrega WorkManager (la app no lo usa) para no tener que declararlo en Play.
+
+## Datos y respaldo
+31. Respaldo JSON con `app`, `version` y montos en centavos. Al importar se valida todo antes de tocar la base y se **reemplazan** los datos (con confirmación). Las fotos de portada no viajan en el respaldo (para que el archivo sea liviano); el resto sí.
+32. La copia automática de Android (cuenta de Google del usuario) incluye metas, ajustes y portadas. No es un servidor de Tovel: la app no envía datos a ningún lado.
+33. Room versión 2 con una migración real 1 → 2 (hitos vistos y nota en programados) probada con MigrationTestHelper. Los esquemas se exportan en `app/schemas/`.
+34. Respaldo e idioma: el idioma se elige por app (Ajustes → Idioma) con AppCompat; en Android 13+ también desde los ajustes del sistema.
+
+## Pruebas
+35. Las pruebas de interfaz Compose corren con Robolectric (en la JVM, sin emulador) para poder ejecutarlas aquí. Robolectric no implementa PdfDocument: el PDF se dibuja sobre una interfaz `ReportDocument` y en pruebas se usa un documento que registra páginas y textos.
+36. No hay emulador en la nube (sin virtualización), así que el recorrido manual y el Baseline Profile se generan en la Mac (ver COMPILAR-EN-LA-MAC.md). Se incluye un perfil inicial en `app/src/main/baseline-prof.txt`.

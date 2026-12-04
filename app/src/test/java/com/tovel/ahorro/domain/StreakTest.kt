@@ -1,10 +1,10 @@
 package com.tovel.ahorro.domain
 
-import org.junit.Assert.assertEquals
-import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Test
 
 class StreakTest {
     private val today = LocalDate.of(2026, 12, 4)

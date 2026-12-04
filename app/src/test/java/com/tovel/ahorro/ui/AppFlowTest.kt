@@ -1,6 +1,7 @@
 package com.tovel.ahorro.ui
 
 import android.content.Intent
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
@@ -15,24 +16,24 @@ import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.tovel.ahorro.MainActivity
 import com.tovel.ahorro.billing.FakeBillingRepository
 import com.tovel.ahorro.data.GoalRepository
-import com.tovel.ahorro.pdf.PdfReportGenerator
-import com.tovel.ahorro.pdf.RecordingReportDocument
 import com.tovel.ahorro.data.settings.AppSettings
 import com.tovel.ahorro.domain.AppCurrency
+import com.tovel.ahorro.pdf.PdfReportGenerator
+import com.tovel.ahorro.pdf.RecordingReportDocument
 import com.tovel.ahorro.testing.FakeSettingsStore
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import dagger.hilt.android.testing.HiltTestApplication
+import javax.inject.Inject
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -44,7 +45,6 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
-import javax.inject.Inject
 
 /**
  * Flujos completos de la app, en español: bienvenida → crear meta con cada

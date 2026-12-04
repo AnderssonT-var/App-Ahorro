@@ -81,7 +81,6 @@
     <string name="wizard_motivation_hint">E.g. For my beach trip</string>
     <string name="wizard_preview_title">Preview</string>
     <string name="wizard_preview_cells">First boxes</string>
-    <string name="wizard_more_cells">+%1$d more</string>
     <string name="error_amount">Enter a valid amount greater than zero.</string>
     <string name="error_cells">Choose between 1 and 365 boxes.</string>
     <string name="error_cells_too_many">There are more boxes than amount to split.</string>
@@ -201,8 +200,6 @@
     <string name="theme_mode_dark">Dark</string>
     <string name="settings_language">Language</string>
     <string name="language_system">Phone language</string>
-    <string name="language_es">Español</string>
-    <string name="language_en">English</string>
     <string name="settings_security">Security</string>
     <string name="settings_biometric">Biometric lock</string>
     <string name="settings_biometric_body">Ask for your fingerprint, face or PIN when opening Ahorro.</string>
@@ -231,7 +228,6 @@
     <string name="backup_import_wrong_app">That file belongs to another app.</string>
     <string name="backup_import_confirm_title">Replace your data?</string>
     <string name="backup_import_confirm">Replace</string>
-    <string name="pro_name">Ahorro Pro</string>
     <string name="pro_subtitle">Everything you need to reach all your goals.</string>
     <string name="pro_feature_goals">Unlimited goals</string>
     <string name="pro_feature_themes">All 6 color themes</string>
@@ -258,8 +254,6 @@
     <string name="about_title">About</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_body">Ahorro keeps your goals only on this phone. No accounts, no servers and no personal data.</string>
-    <string name="about_signature">Desarrollado por A.T.</string>
-    <string name="about_company">Tovel</string>
     <string name="lock_title">Ahorro is locked</string>
     <string name="lock_body">Unlock to see your goals.</string>
     <string name="lock_unlock">Unlock</string>
@@ -337,6 +331,10 @@
     <plurals name="backup_import_confirm_body">
         <item quantity="one">All your current goals will be replaced by %1$d goal from the backup.</item>
         <item quantity="other">All your current goals will be replaced by the %1$d goals from the backup.</item>
+    </plurals>
+    <plurals name="wizard_more_cells">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
     </plurals>
     <plurals name="pdf_goal_count">
         <item quantity="one">%1$d goal</item>

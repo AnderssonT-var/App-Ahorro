@@ -79,7 +79,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import kotlinx.coroutines.launch
 import com.tovel.ahorro.R
 import com.tovel.ahorro.domain.GoalIcon
 import com.tovel.ahorro.domain.GoalTemplate
@@ -102,6 +101,7 @@ import com.tovel.ahorro.ui.theme.GoalPalette
 import com.tovel.ahorro.ui.theme.LocalAhorroColors
 import com.tovel.ahorro.ui.theme.LocalReduceMotion
 import com.tovel.ahorro.ui.theme.Motion
+import kotlinx.coroutines.launch
 
 fun templateNameRes(t: GoalTemplate) = when (t) {
     GoalTemplate.WEEKS_52 -> R.string.template_52_weeks
@@ -180,7 +180,9 @@ fun GoalWizardScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (form.stepIndex > 0) {
-                        OutlinedButton(onClick = { viewModel.back() }, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("wizard_back")) {
+                        OutlinedButton(onClick = {
+                            viewModel.back()
+                        }, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("wizard_back")) {
                             Text(stringResource(R.string.action_back))
                         }
                     }
@@ -203,7 +205,10 @@ fun GoalWizardScreen(
             val reduce = LocalReduceMotion.current
             AnimatedContent(
                 targetState = form.step,
-                transitionSpec = { fadeIn(tween(if (reduce) 0 else Motion.MEDIUM)) togetherWith fadeOut(tween(if (reduce) 0 else Motion.SHORT)) },
+                transitionSpec = {
+                    fadeIn(tween(if (reduce) 0 else Motion.MEDIUM)) togetherWith
+                        fadeOut(tween(if (reduce) 0 else Motion.SHORT))
+                },
                 label = "wizard_step",
                 modifier = Modifier.weight(1f),
             ) { step ->
@@ -385,12 +390,20 @@ private fun AppearanceStep(ui: WizardUi, vm: GoalWizardViewModel, onPickCover: (
                     Modifier.size(56.dp).clip(CircleShape).background(GoalPalette.of(theme).gradient())
                         .border(if (selected) 3.dp else 0.dp, if (selected) colors.text else Color.Transparent, CircleShape)
                         .selectable(selected = selected, onClick = { vm.setTheme(theme) }, role = Role.RadioButton)
-                        .semantics { contentDescription = name; stateDescription = state }
+                        .semantics {
+                            contentDescription = name
+                            stateDescription = state
+                        }
                         .testTag("theme_${theme.key}"),
                     contentAlignment = Alignment.Center,
                 ) {
                     when {
-                        locked -> AppIcon(R.drawable.ic_lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+                        locked -> AppIcon(
+                            R.drawable.ic_lock,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
                         selected -> AppIcon(R.drawable.ic_check, contentDescription = null, tint = Color.White)
                     }
                 }
@@ -435,11 +448,18 @@ private fun AppearanceStep(ui: WizardUi, vm: GoalWizardViewModel, onPickCover: (
             Text(stringResource(if (form.coverPath == null) R.string.wizard_cover_pick else R.string.wizard_cover_change))
             if (!ui.isPro) {
                 Spacer(Modifier.width(6.dp))
-                AppIcon(R.drawable.ic_workspace_premium, contentDescription = stringResource(R.string.a11y_pro_locked), tint = colors.accent, modifier = Modifier.size(18.dp))
+                AppIcon(
+                    R.drawable.ic_workspace_premium,
+                    contentDescription = stringResource(R.string.a11y_pro_locked),
+                    tint = colors.accent,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
         if (form.coverPath != null) {
-            OutlinedButton(onClick = vm::removeCover, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_remove)) }
+            OutlinedButton(onClick = vm::removeCover, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.action_remove))
+            }
         }
     }
     OutlinedTextField(
@@ -465,7 +485,13 @@ private fun PreviewStep(ui: WizardUi, defaultName: String) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text(form.name.ifBlank { defaultName }, style = MaterialTheme.typography.titleLarge, color = colors.text)
-                if (form.motivation.isNotBlank()) Text("“${form.motivation}”", style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                if (form.motivation.isNotBlank()) {
+                    Text(
+                        "“${form.motivation}”",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.muted,
+                    )
+                }
             }
         }
         if (!form.isEdit) {
@@ -483,7 +509,11 @@ private fun PreviewStep(ui: WizardUi, defaultName: String) {
         }
         form.deadline?.let {
             Spacer(Modifier.height(10.dp))
-            Text(stringResource(R.string.wizard_deadline_value, com.tovel.ahorro.ui.components.formatDate(it)), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+            Text(
+                stringResource(R.string.wizard_deadline_value, com.tovel.ahorro.ui.components.formatDate(it)),
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.muted,
+            )
         }
     }
     if (!form.isEdit && ui.previewCells.isNotEmpty()) {
@@ -491,13 +521,20 @@ private fun PreviewStep(ui: WizardUi, defaultName: String) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             ui.previewCells.take(24).forEach { amount ->
                 Box(
-                    Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).background(colors.surface2).padding(horizontal = 10.dp, vertical = 8.dp),
+                    Modifier.heightIn(
+                        min = 40.dp,
+                    ).clip(RoundedCornerShape(10.dp)).background(colors.surface2).padding(horizontal = 10.dp, vertical = 8.dp),
                     contentAlignment = Alignment.Center,
-                ) { Text(MoneyFormatter.formatShort(amount, ui.currency), style = MaterialTheme.typography.labelLarge, color = colors.text) }
+                ) {
+                    Text(MoneyFormatter.formatShort(amount, ui.currency), style = MaterialTheme.typography.labelLarge, color = colors.text)
+                }
             }
             if (ui.previewCells.size > 24) {
                 Box(Modifier.heightIn(min = 40.dp).padding(8.dp), contentAlignment = Alignment.Center) {
-                    Text(stringResource(R.string.wizard_more_cells, ui.previewCells.size - 24), color = colors.muted)
+                    Text(
+                        pluralStringResource(R.plurals.wizard_more_cells, ui.previewCells.size - 24, ui.previewCells.size - 24),
+                        color = colors.muted,
+                    )
                 }
             }
         }

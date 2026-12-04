@@ -24,12 +24,12 @@ import com.tovel.ahorro.domain.Recalculator
 import com.tovel.ahorro.domain.ScheduleCalculator
 import com.tovel.ahorro.domain.TableGenerator
 import com.tovel.ahorro.domain.TableStyle
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 data class GoalDraft(
     val name: String,
@@ -176,7 +176,15 @@ class GoalRepository @Inject constructor(
         // Las casillas conservan su monto: solo se edita fecha y nota.
         val amount = if (current.type == DepositType.CELL) current.amountCents else amountCents
         db.withTransaction {
-            deposits.update(current.copy(amountCents = amount, epochDay = date.toEpochDay(), note = note?.trim()?.take(MAX_NOTE)?.ifBlank { null }))
+            deposits.update(
+                current.copy(
+                    amountCents = amount,
+                    epochDay = date.toEpochDay(),
+                    note = note?.trim()?.take(MAX_NOTE)?.ifBlank {
+                        null
+                    },
+                ),
+            )
             touch(current.goalId)
         }
         widget.requestUpdate()
@@ -195,7 +203,11 @@ class GoalRepository @Inject constructor(
     /** Deshacer: vuelve a insertar un depósito borrado con su misma fecha. */
     suspend fun restoreDeposit(deposit: Deposit) {
         db.withTransaction {
-            if (deposit.cellId != null && (cells.get(deposit.cellId) == null || deposits.forCell(deposit.cellId) != null)) return@withTransaction
+            if (deposit.cellId != null &&
+                (cells.get(deposit.cellId) == null || deposits.forCell(deposit.cellId) != null)
+            ) {
+                return@withTransaction
+            }
             deposits.insertIgnore(
                 DepositEntity(
                     id = deposit.id,
@@ -225,7 +237,11 @@ class GoalRepository @Inject constructor(
                 if (plan.removedCellIds.isNotEmpty()) cells.deleteIds(plan.removedCellIds)
                 if (plan.addedAmounts.isNotEmpty()) {
                     val start = cells.maxPosition(goalId) + 1
-                    cells.insertAll(plan.addedAmounts.mapIndexed { i, a -> CellEntity(goalId = goalId, position = start + i, amountCents = a) })
+                    cells.insertAll(
+                        plan.addedAmounts.mapIndexed { i, a ->
+                            CellEntity(goalId = goalId, position = start + i, amountCents = a)
+                        },
+                    )
                 }
                 val entity = goals.getGoal(goalId)!!.goal
                 goals.update(entity.copy(targetCents = plan.newTargetCents, updatedAt = time.now().toEpochMilli()))
@@ -247,9 +263,21 @@ class GoalRepository @Inject constructor(
         val now = time.now().toEpochMilli()
         val id = db.withTransaction {
             val newId = goals.insert(
-                source.goal.copy(id = 0, name = copyName.take(MAX_NAME), coverPath = null, archived = false, createdAt = now, updatedAt = now, milestonesSeen = 0),
+                source.goal.copy(
+                    id = 0,
+                    name = copyName.take(MAX_NAME),
+                    coverPath = null,
+                    archived = false,
+                    createdAt = now,
+                    updatedAt = now,
+                    milestonesSeen = 0,
+                ),
             )
-            cells.insertAll(source.cells.sortedBy { it.position }.mapIndexed { i, c -> CellEntity(goalId = newId, position = i, amountCents = c.amountCents) })
+            cells.insertAll(
+                source.cells.sortedBy {
+                    it.position
+                }.mapIndexed { i, c -> CellEntity(goalId = newId, position = i, amountCents = c.amountCents) },
+            )
             newId
         }
         widget.requestUpdate()
@@ -303,7 +331,10 @@ class GoalRepository @Inject constructor(
     suspend fun setScheduleEnabled(scheduleId: Long, enabled: Boolean) {
         val current = schedules.get(scheduleId) ?: return
         val processed = if (enabled && !current.enabled) {
-            ScheduleCalculator.firstIndexFrom(current.toDomain().copy(processedCount = 0), time.today()).coerceAtLeast(current.processedCount)
+            ScheduleCalculator.firstIndexFrom(
+                current.toDomain().copy(processedCount = 0),
+                time.today(),
+            ).coerceAtLeast(current.processedCount)
         } else {
             current.processedCount
         }
@@ -375,17 +406,18 @@ class GoalRepository @Inject constructor(
 
     private suspend fun touch(goalId: Long) = goals.touch(goalId, time.now().toEpochMilli())
 
-    private fun newDeposit(goalId: Long, amount: Long, type: DepositType, date: LocalDate, note: String?, cellId: Long? = null) = DepositEntity(
-        goalId = goalId,
-        amountCents = amount,
-        type = type,
-        epochDay = date.toEpochDay(),
-        createdAt = time.now().toEpochMilli(),
-        note = note,
-        cellId = cellId,
-        scheduleId = null,
-        occurrenceIndex = null,
-    )
+    private fun newDeposit(goalId: Long, amount: Long, type: DepositType, date: LocalDate, note: String?, cellId: Long? = null) =
+        DepositEntity(
+            goalId = goalId,
+            amountCents = amount,
+            type = type,
+            epochDay = date.toEpochDay(),
+            createdAt = time.now().toEpochMilli(),
+            note = note,
+            cellId = cellId,
+            scheduleId = null,
+            occurrenceIndex = null,
+        )
 
     companion object {
         const val MAX_NAME = 60

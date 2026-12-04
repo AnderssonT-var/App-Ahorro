@@ -58,9 +58,19 @@ fun LockScreen(onUnlocked: () -> Unit) {
     ) {
         AppIcon(R.drawable.ic_lock, contentDescription = null, modifier = Modifier.size(56.dp), tint = colors.accent)
         Spacer(Modifier.height(16.dp))
-        Text(stringResource(R.string.lock_title), style = MaterialTheme.typography.headlineSmall, color = colors.text, textAlign = TextAlign.Center)
+        Text(
+            stringResource(R.string.lock_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = colors.text,
+            textAlign = TextAlign.Center,
+        )
         Spacer(Modifier.height(8.dp))
-        Text(stringResource(message ?: R.string.lock_body), style = MaterialTheme.typography.bodyMedium, color = colors.muted, textAlign = TextAlign.Center)
+        Text(
+            stringResource(message ?: R.string.lock_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.muted,
+            textAlign = TextAlign.Center,
+        )
         Spacer(Modifier.height(24.dp))
         Button(onClick = { prompt() }) { Text(stringResource(R.string.lock_unlock)) }
     }

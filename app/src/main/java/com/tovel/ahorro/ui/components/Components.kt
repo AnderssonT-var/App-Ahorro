@@ -37,12 +37,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -93,13 +93,18 @@ fun themeNameRes(theme: GoalTheme): Int = when (theme) {
 }
 
 @Composable
-fun AppIcon(@DrawableRes res: Int, contentDescription: String?, modifier: Modifier = Modifier, tint: Color = LocalAhorroColors.current.text) {
+fun AppIcon(
+    @DrawableRes res: Int,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    tint: Color = LocalAhorroColors.current.text,
+) {
     Icon(painterResource(res), contentDescription = contentDescription, modifier = modifier, tint = tint)
 }
 
 /** Insignia circular con el ícono de la meta en el color de su tema. */
 @Composable
-fun GoalBadge(icon: GoalIcon, theme: GoalTheme, size: Dp = 44.dp, modifier: Modifier = Modifier) {
+fun GoalBadge(icon: GoalIcon, theme: GoalTheme, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     val palette = GoalPalette.of(theme)
     Box(
         modifier = modifier.size(size).clip(CircleShape).background(palette.gradient()),
@@ -165,7 +170,13 @@ fun GoalProgressBar(progress: Float, color: Color, modifier: Modifier = Modifier
 }
 
 @Composable
-fun EmptyState(@DrawableRes icon: Int, title: String, body: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+fun EmptyState(
+    @DrawableRes icon: Int,
+    title: String,
+    body: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
     val colors = LocalAhorroColors.current
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),

@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -87,7 +88,6 @@ import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
-import java.util.Locale
 
 @Composable
 fun ProgressSection(goal: Goal, currency: AppCurrency) {
@@ -102,7 +102,12 @@ fun ProgressSection(goal: Goal, currency: AppCurrency) {
                 modifier = Modifier.testTag("goal_percent"),
             )
             Spacer(Modifier.width(8.dp))
-            Text(stringResource(R.string.detail_completed), style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.padding(bottom = 8.dp))
+            Text(
+                stringResource(R.string.detail_completed),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.muted,
+                modifier = Modifier.padding(bottom = 8.dp),
+            )
         }
         Spacer(Modifier.height(10.dp))
         com.tovel.ahorro.ui.components.GoalProgressBar(
@@ -114,8 +119,18 @@ fun ProgressSection(goal: Goal, currency: AppCurrency) {
         Spacer(Modifier.height(16.dp))
         Row(Modifier.fillMaxWidth()) {
             Stat(stringResource(R.string.detail_saved), MoneyFormatter.format(goal.savedCents, currency), Modifier.weight(1f), "stat_saved")
-            Stat(stringResource(R.string.detail_remaining), MoneyFormatter.format(goal.remainingCents, currency), Modifier.weight(1f), "stat_remaining")
-            Stat(stringResource(R.string.detail_target), MoneyFormatter.format(goal.targetCents, currency), Modifier.weight(1f), "stat_target")
+            Stat(
+                stringResource(R.string.detail_remaining),
+                MoneyFormatter.format(goal.remainingCents, currency),
+                Modifier.weight(1f),
+                "stat_remaining",
+            )
+            Stat(
+                stringResource(R.string.detail_target),
+                MoneyFormatter.format(goal.targetCents, currency),
+                Modifier.weight(1f),
+                "stat_target",
+            )
         }
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -163,7 +178,8 @@ fun QuickDepositSection(currency: AppCurrency, onQuick: (Long) -> Unit, onManual
                     onClick = { onQuick(cents) },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("quick_$index"),
                 ) {
-                    Text("+$formatted", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    // Con letra grande el monto pasa a dos líneas en lugar de cortarse.
+                    Text("+$formatted", textAlign = TextAlign.Center)
                 }
             }
         }
@@ -173,7 +189,12 @@ fun QuickDepositSection(currency: AppCurrency, onQuick: (Long) -> Unit, onManual
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.detail_manual_deposit))
         }
-        Text(stringResource(R.string.detail_quick_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted, modifier = Modifier.padding(top = 6.dp))
+        Text(
+            stringResource(R.string.detail_quick_hint),
+            style = MaterialTheme.typography.bodySmall,
+            color = colors.muted,
+            modifier = Modifier.padding(top = 6.dp),
+        )
     }
 }
 
@@ -188,7 +209,11 @@ fun CellsSection(goal: Goal, currency: AppCurrency, onToggle: (Cell) -> Unit) {
     AhorroCard(Modifier.testTag("cells_section")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionLabel(stringResource(R.string.detail_cells), Modifier.weight(1f))
-            Text(stringResource(R.string.goal_cells_progress, goal.checkedCells, goal.cells.size), style = MaterialTheme.typography.labelLarge, color = colors.muted)
+            Text(
+                stringResource(R.string.goal_cells_progress, goal.checkedCells, goal.cells.size),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.muted,
+            )
         }
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.detail_cells_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
@@ -217,7 +242,14 @@ fun CellsSection(goal: Goal, currency: AppCurrency, onToggle: (Cell) -> Unit) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (cell.isChecked) AppIcon(R.drawable.ic_check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                        if (cell.isChecked) {
+                            AppIcon(
+                                R.drawable.ic_check,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp),
+                            )
+                        }
                         Text(
                             MoneyFormatter.formatShort(cell.amountCents, currency),
                             style = MaterialTheme.typography.labelLarge,
@@ -231,7 +263,17 @@ fun CellsSection(goal: Goal, currency: AppCurrency, onToggle: (Cell) -> Unit) {
         }
         if (goal.cells.size > COLLAPSED_CELLS) {
             TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = 48.dp).testTag("cells_expand")) {
-                Text(if (expanded) stringResource(R.string.detail_cells_less) else pluralStringResource(R.plurals.detail_cells_more, goal.cells.size - COLLAPSED_CELLS, goal.cells.size - COLLAPSED_CELLS))
+                Text(
+                    if (expanded) {
+                        stringResource(R.string.detail_cells_less)
+                    } else {
+                        pluralStringResource(
+                            R.plurals.detail_cells_more,
+                            goal.cells.size - COLLAPSED_CELLS,
+                            goal.cells.size - COLLAPSED_CELLS,
+                        )
+                    },
+                )
             }
         }
     }
@@ -252,7 +294,12 @@ fun ChartSection(goal: Goal, currency: AppCurrency, today: LocalDate) {
             day to running
         }
     }
-    val description = stringResource(R.string.a11y_chart, MoneyFormatter.format(goal.savedCents, currency), MoneyFormatter.format(goal.targetCents, currency))
+    val description =
+        stringResource(
+            R.string.a11y_chart,
+            MoneyFormatter.format(goal.savedCents, currency),
+            MoneyFormatter.format(goal.targetCents, currency),
+        )
     AhorroCard {
         SectionLabel(stringResource(R.string.detail_chart))
         Spacer(Modifier.height(12.dp))
@@ -273,7 +320,13 @@ fun ChartSection(goal: Goal, currency: AppCurrency, today: LocalDate) {
             fun x(day: LocalDate) = ((day.toEpochDay() - start.toEpochDay()).toFloat() / span) * w
             fun y(v: Long) = h - (v.toFloat() / maxY) * h
             for (i in 1..3) drawLine(grid, Offset(0f, h * i / 4f), Offset(w, h * i / 4f), 1f)
-            drawLine(targetColor, Offset(0f, y(goal.targetCents)), Offset(w, y(goal.targetCents)), 2f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)))
+            drawLine(
+                targetColor,
+                Offset(0f, y(goal.targetCents)),
+                Offset(w, y(goal.targetCents)),
+                2f,
+                pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 10f)),
+            )
             val path = Path().apply {
                 moveTo(0f, h)
                 points.forEach { (day, value) ->
@@ -307,7 +360,7 @@ fun CalendarSection(goal: Goal, streak: StreakInfo, today: LocalDate) {
     var monthIndex by rememberSaveable { mutableLongStateOf(YearMonth.from(today).let { it.year * 12L + it.monthValue - 1 }) }
     val month = YearMonth.of((monthIndex / 12).toInt(), (monthIndex % 12).toInt() + 1)
     val days = remember(goal.deposits) { goal.deposits.map { it.date }.toSet() }
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val firstDayOfWeek: DayOfWeek = WeekFields.of(locale).firstDayOfWeek
     val monthTitle = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }
     AhorroCard(Modifier.testTag("calendar_section")) {
@@ -316,9 +369,21 @@ fun CalendarSection(goal: Goal, streak: StreakInfo, today: LocalDate) {
                 SectionLabel(stringResource(R.string.detail_calendar))
                 Text(monthTitle, style = MaterialTheme.typography.titleMedium, color = colors.text)
             }
-            IconButton(onClick = { monthIndex-- }) { AppIcon(R.drawable.ic_arrow_back, contentDescription = stringResource(R.string.a11y_prev_month)) }
+            IconButton(onClick = {
+                monthIndex--
+            }) { AppIcon(R.drawable.ic_arrow_back, contentDescription = stringResource(R.string.a11y_prev_month)) }
             IconButton(onClick = { monthIndex++ }, enabled = month < YearMonth.from(today)) {
-                AppIcon(R.drawable.ic_chevron_right, contentDescription = stringResource(R.string.a11y_next_month), tint = if (month < YearMonth.from(today)) colors.text else colors.border)
+                AppIcon(
+                    R.drawable.ic_chevron_right,
+                    contentDescription = stringResource(R.string.a11y_next_month),
+                    tint = if (month <
+                        YearMonth.from(today)
+                    ) {
+                        colors.text
+                    } else {
+                        colors.border
+                    },
+                )
             }
         }
         Spacer(Modifier.height(8.dp))
@@ -352,11 +417,19 @@ fun CalendarSection(goal: Goal, streak: StreakInfo, today: LocalDate) {
                             Box(
                                 Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape)
                                     .background(if (saved) palette.deep else Color.Transparent)
-                                    .border(if (isToday) 2.dp else 0.dp, if (isToday) palette.accent(colors.isDark) else Color.Transparent, CircleShape)
+                                    .border(
+                                        if (isToday) 2.dp else 0.dp,
+                                        if (isToday) palette.accent(colors.isDark) else Color.Transparent,
+                                        CircleShape,
+                                    )
                                     .semantics(mergeDescendants = true) { contentDescription = "$dateText, $stateText" },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("$dayNumber", style = MaterialTheme.typography.labelMedium, color = if (saved) Color.White else colors.text)
+                                Text(
+                                    "$dayNumber",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = if (saved) Color.White else colors.text,
+                                )
                             }
                         }
                     }
@@ -365,9 +438,24 @@ fun CalendarSection(goal: Goal, streak: StreakInfo, today: LocalDate) {
         }
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            StreakMetric(R.drawable.ic_local_fire_department, stringResource(R.string.detail_streak_current), pluralStringResource(R.plurals.days, streak.current, streak.current), "streak_current")
-            StreakMetric(R.drawable.ic_star_fill, stringResource(R.string.detail_streak_best), pluralStringResource(R.plurals.days, streak.best, streak.best), "streak_best")
-            StreakMetric(R.drawable.ic_calendar_month, stringResource(R.string.detail_active_days), pluralStringResource(R.plurals.days, streak.activeDays, streak.activeDays), "active_days")
+            StreakMetric(
+                R.drawable.ic_local_fire_department,
+                stringResource(R.string.detail_streak_current),
+                pluralStringResource(R.plurals.days, streak.current, streak.current),
+                "streak_current",
+            )
+            StreakMetric(
+                R.drawable.ic_star_fill,
+                stringResource(R.string.detail_streak_best),
+                pluralStringResource(R.plurals.days, streak.best, streak.best),
+                "streak_best",
+            )
+            StreakMetric(
+                R.drawable.ic_calendar_month,
+                stringResource(R.string.detail_active_days),
+                pluralStringResource(R.plurals.days, streak.activeDays, streak.activeDays),
+                "active_days",
+            )
         }
     }
 }
@@ -392,9 +480,15 @@ fun PlanningSection(goal: Goal, currency: AppCurrency, pace: PaceStatus, today: 
         when (pace) {
             PaceStatus.NoDeadline -> {
                 Text(stringResource(R.string.detail_no_deadline), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-                TextButton(onClick = onAddDeadline, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.detail_add_deadline)) }
+                TextButton(onClick = onAddDeadline, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.detail_add_deadline))
+                }
             }
-            PaceStatus.Completed -> Text(stringResource(R.string.goal_completed), style = MaterialTheme.typography.titleMedium, color = colors.accent)
+            PaceStatus.Completed -> Text(
+                stringResource(R.string.goal_completed),
+                style = MaterialTheme.typography.titleMedium,
+                color = colors.accent,
+            )
             is PaceStatus.OnTrack -> {
                 Text(
                     stringResource(R.string.detail_pace_value, MoneyFormatter.format(pace.weeklyCents, currency)),
@@ -403,13 +497,23 @@ fun PlanningSection(goal: Goal, currency: AppCurrency, pace: PaceStatus, today: 
                     modifier = Modifier.testTag("pace_value"),
                 )
                 Text(
-                    pluralStringResource(R.plurals.detail_pace_weeks, pace.weeksLeft.toInt(), pace.weeksLeft.toInt(), formatDate(goal.deadline!!)),
+                    pluralStringResource(
+                        R.plurals.detail_pace_weeks,
+                        pace.weeksLeft.toInt(),
+                        pace.weeksLeft.toInt(),
+                        formatDate(goal.deadline!!),
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.muted,
                 )
             }
             is PaceStatus.Overdue -> Text(
-                pluralStringResource(R.plurals.detail_overdue, pace.daysLate.toInt(), pace.daysLate.toInt(), MoneyFormatter.format(pace.remainingCents, currency)),
+                pluralStringResource(
+                    R.plurals.detail_overdue,
+                    pace.daysLate.toInt(),
+                    pace.daysLate.toInt(),
+                    MoneyFormatter.format(pace.remainingCents, currency),
+                ),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -431,7 +535,12 @@ fun PlanningSection(goal: Goal, currency: AppCurrency, pace: PaceStatus, today: 
                 text = when {
                     result == null -> stringResource(R.string.detail_simulator_invalid)
                     result.weeks == 0L -> stringResource(R.string.goal_completed)
-                    else -> pluralStringResource(R.plurals.detail_simulator_result, result.weeks.toInt(), formatDate(result.finishDate), result.weeks.toInt())
+                    else -> pluralStringResource(
+                        R.plurals.detail_simulator_result,
+                        result.weeks.toInt(),
+                        formatDate(result.finishDate),
+                        result.weeks.toInt(),
+                    )
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = colors.text,
@@ -454,7 +563,14 @@ fun SchedulesSection(
     AhorroCard(Modifier.testTag("schedules_section")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionLabel(stringResource(R.string.detail_schedules), Modifier.weight(1f))
-            if (!isPro) AppIcon(R.drawable.ic_workspace_premium, contentDescription = stringResource(R.string.a11y_pro_locked), tint = colors.accent, modifier = Modifier.size(18.dp))
+            if (!isPro) {
+                AppIcon(
+                    R.drawable.ic_workspace_premium,
+                    contentDescription = stringResource(R.string.a11y_pro_locked),
+                    tint = colors.accent,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
         Spacer(Modifier.height(6.dp))
         if (goal.schedules.isEmpty()) {
@@ -462,19 +578,32 @@ fun SchedulesSection(
         }
         goal.schedules.forEach { schedule ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onEdit(schedule) }.heightIn(min = 56.dp).padding(vertical = 6.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                    onEdit(schedule)
+                }.heightIn(min = 56.dp).padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppIcon(R.drawable.ic_event_repeat, contentDescription = null, tint = colors.accent)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        stringResource(R.string.schedule_summary, MoneyFormatter.format(schedule.amountCents, currency), stringResource(frequencyRes(schedule.frequency))),
+                        stringResource(
+                            R.string.schedule_summary,
+                            MoneyFormatter.format(schedule.amountCents, currency),
+                            stringResource(frequencyRes(schedule.frequency)),
+                        ),
                         style = MaterialTheme.typography.bodyLarge,
                         color = colors.text,
                     )
                     Text(
-                        if (schedule.enabled) stringResource(R.string.schedule_next, formatDate(ScheduleCalculator.nextDate(schedule))) else stringResource(R.string.schedule_paused),
+                        if (schedule.enabled) {
+                            stringResource(
+                                R.string.schedule_next,
+                                formatDate(ScheduleCalculator.nextDate(schedule)),
+                            )
+                        } else {
+                            stringResource(R.string.schedule_paused)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.muted,
                     )
@@ -523,17 +652,29 @@ fun DepositsSection(goal: Goal, currency: AppCurrency, onSelect: (Deposit) -> Un
         }
         list.forEach { deposit ->
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onSelect(deposit) }.heightIn(min = 56.dp).padding(vertical = 6.dp)
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
+                    onSelect(deposit)
+                }.heightIn(min = 56.dp).padding(vertical = 6.dp)
                     .testTag("deposit_${deposit.id}"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 AppIcon(depositIcon(deposit.type), contentDescription = null, tint = colors.accent)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(deposit.note ?: stringResource(depositTypeRes(deposit.type)), style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        deposit.note ?: stringResource(depositTypeRes(deposit.type)),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text(formatDate(deposit.date), style = MaterialTheme.typography.bodySmall, color = colors.muted)
                 }
-                Text("+" + MoneyFormatter.format(deposit.amountCents, currency), style = MaterialTheme.typography.titleSmall, color = colors.text)
+                Text(
+                    "+" + MoneyFormatter.format(deposit.amountCents, currency),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.text,
+                )
             }
         }
         if (goal.deposits.size > 10) {

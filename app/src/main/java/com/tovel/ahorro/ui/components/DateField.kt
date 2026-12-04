@@ -45,12 +45,18 @@ fun DateField(
     var open by rememberSaveable { mutableStateOf(false) }
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = { open = true }, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag(testTag)) {
-            AppIcon(com.tovel.ahorro.R.drawable.ic_event, contentDescription = null, tint = androidx.compose.material3.MaterialTheme.colorScheme.primary)
+            AppIcon(
+                com.tovel.ahorro.R.drawable.ic_event,
+                contentDescription = null,
+                tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+            )
             Spacer(Modifier.width(8.dp))
             Text(if (date != null) "$label: ${formatDate(date)}" else label)
         }
         if (allowClear && date != null) {
-            TextButton(onClick = { onDateChange(null) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_remove)) }
+            TextButton(onClick = {
+                onDateChange(null)
+            }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_remove)) }
         }
     }
     if (open) {

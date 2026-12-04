@@ -12,14 +12,14 @@ import com.tovel.ahorro.domain.GoalIcon
 import com.tovel.ahorro.domain.GoalTemplate
 import com.tovel.ahorro.domain.GoalTheme
 import com.tovel.ahorro.domain.TableStyle
+import java.time.Instant
+import java.time.LocalDate
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.time.Instant
-import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35], qualifiers = "es")
@@ -32,7 +32,9 @@ class PdfReportTest {
         theme = GoalTheme.OCEAN, icon = GoalIcon.FLIGHT, coverPath = null, motivation = "Playa", deadline = today.plusDays(30),
         archived = false, createdAt = Instant.EPOCH, updatedAt = Instant.EPOCH, milestonesSeen = 0,
         cells = (1..52).map { Cell(it.toLong(), it - 1, it * 100L, null) },
-        deposits = (1..deposits).map { Deposit(it.toLong(), 1, 100, DepositType.MANUAL, today.minusDays(it.toLong()), Instant.EPOCH, "nota $it") },
+        deposits = (1..deposits).map {
+            Deposit(it.toLong(), 1, 100, DepositType.MANUAL, today.minusDays(it.toLong()), Instant.EPOCH, "nota $it")
+        },
     )
 
     @Test

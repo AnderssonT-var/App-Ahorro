@@ -32,7 +32,14 @@ data class GoalEntity(
 
 @Entity(
     tableName = "cells",
-    foreignKeys = [ForeignKey(entity = GoalEntity::class, parentColumns = ["id"], childColumns = ["goal_id"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [
+        ForeignKey(
+            entity = GoalEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["goal_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
     indices = [Index("goal_id")],
 )
 data class CellEntity(
@@ -44,7 +51,14 @@ data class CellEntity(
 
 @Entity(
     tableName = "schedules",
-    foreignKeys = [ForeignKey(entity = GoalEntity::class, parentColumns = ["id"], childColumns = ["goal_id"], onDelete = ForeignKey.CASCADE)],
+    foreignKeys = [
+        ForeignKey(
+            entity = GoalEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["goal_id"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
     indices = [Index("goal_id")],
 )
 data class ScheduleEntity(

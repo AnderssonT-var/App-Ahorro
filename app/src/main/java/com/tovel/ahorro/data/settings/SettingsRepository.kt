@@ -11,13 +11,13 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.tovel.ahorro.domain.AppCurrency
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -83,13 +83,31 @@ class SettingsRepository @Inject constructor(
         )
     }
 
-    override suspend fun setOnboardingDone(done: Boolean) { store.edit { it[Keys.onboarding] = done } }
-    override suspend fun setCurrency(currency: AppCurrency) { store.edit { it[Keys.currency] = currency.code } }
-    override suspend fun setThemeMode(mode: ThemeMode) { store.edit { it[Keys.theme] = mode.name } }
-    override suspend fun setBiometric(enabled: Boolean) { store.edit { it[Keys.biometric] = enabled } }
-    override suspend fun setReminders(enabled: Boolean) { store.edit { it[Keys.reminders] = enabled } }
-    override suspend fun setReminderDays(days: Int) { store.edit { it[Keys.reminderDays] = days } }
-    override suspend fun setLastReminderDay(day: LocalDate) { store.edit { it[Keys.lastReminder] = day.toEpochDay() } }
-    override suspend fun setProCached(isPro: Boolean) { store.edit { it[Keys.pro] = isPro } }
-    override suspend fun incrementLaunchCount() { store.edit { it[Keys.launches] = (it[Keys.launches] ?: 0) + 1 } }
+    override suspend fun setOnboardingDone(done: Boolean) {
+        store.edit { it[Keys.onboarding] = done }
+    }
+    override suspend fun setCurrency(currency: AppCurrency) {
+        store.edit { it[Keys.currency] = currency.code }
+    }
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        store.edit { it[Keys.theme] = mode.name }
+    }
+    override suspend fun setBiometric(enabled: Boolean) {
+        store.edit { it[Keys.biometric] = enabled }
+    }
+    override suspend fun setReminders(enabled: Boolean) {
+        store.edit { it[Keys.reminders] = enabled }
+    }
+    override suspend fun setReminderDays(days: Int) {
+        store.edit { it[Keys.reminderDays] = days }
+    }
+    override suspend fun setLastReminderDay(day: LocalDate) {
+        store.edit { it[Keys.lastReminder] = day.toEpochDay() }
+    }
+    override suspend fun setProCached(isPro: Boolean) {
+        store.edit { it[Keys.pro] = isPro }
+    }
+    override suspend fun incrementLaunchCount() {
+        store.edit { it[Keys.launches] = (it[Keys.launches] ?: 0) + 1 }
+    }
 }

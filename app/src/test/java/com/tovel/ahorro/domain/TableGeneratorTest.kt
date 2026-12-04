@@ -64,10 +64,12 @@ class TableGeneratorTest {
     fun pattern_sumsExactly_withoutZeros_forManyTargetsAndCounts() {
         val targets = listOf(1_00L, 99L, 1_000_00L, 1_234_56L, 50_000_00L, 777_777_77L, 10_000_000_000_000L)
         val counts = listOf(1, 2, 7, 20, 52, 100, 365)
-        for (t in targets) for (c in counts) {
-            val amounts = TableGenerator.weighted(t, c, TableStyle.PATTERN, usd)
-            assertValid(amounts, t)
-            assertEquals(minOf(c.toLong(), t).toInt(), amounts.size)
+        for (t in targets) {
+            for (c in counts) {
+                val amounts = TableGenerator.weighted(t, c, TableStyle.PATTERN, usd)
+                assertValid(amounts, t)
+                assertEquals(minOf(c.toLong(), t).toInt(), amounts.size)
+            }
         }
     }
 
@@ -108,10 +110,14 @@ class TableGeneratorTest {
 
     @Test
     fun allTemplates_allCurrencies_bothStyles_areValid() {
-        for (currency in AppCurrency.entries) for (template in GoalTemplate.entries) for (style in TableStyle.entries) {
-            val target = template.defaultTargetCents(currency)
-            val amounts = TableGenerator.weighted(target, template.defaultCells, style, currency)
-            assertValid(amounts, target)
+        for (currency in AppCurrency.entries) {
+            for (template in GoalTemplate.entries) {
+                for (style in TableStyle.entries) {
+                    val target = template.defaultTargetCents(currency)
+                    val amounts = TableGenerator.weighted(target, template.defaultCells, style, currency)
+                    assertValid(amounts, target)
+                }
+            }
         }
     }
 }

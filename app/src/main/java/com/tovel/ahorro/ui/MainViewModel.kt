@@ -9,6 +9,7 @@ import com.tovel.ahorro.data.settings.SettingsStore
 import com.tovel.ahorro.data.settings.ThemeMode
 import com.tovel.ahorro.work.WorkScheduler
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,7 +18,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class AppState(
     val onboardingDone: Boolean,

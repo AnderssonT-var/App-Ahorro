@@ -22,7 +22,13 @@ enum class GoalTemplate(val defaultCells: Int, val defaultTargetUnits: Long, val
     fun defaultTargetCents(currency: AppCurrency): Long = when (this) {
         DAYS_365 -> {
             // 66 795 centavos en monedas con decimales; en las que no tienen, cada día vale unidades enteras.
-            if (currency.fractionDigits == 0) 66_795L * 100 * (currency.unitFactor / 100).coerceAtLeast(1) else 66_795L * currency.unitFactor
+            if (currency.fractionDigits ==
+                0
+            ) {
+                66_795L * 100 * (currency.unitFactor / 100).coerceAtLeast(1)
+            } else {
+                66_795L * currency.unitFactor
+            }
         }
         else -> defaultTargetUnits * currency.unitFactor * 100
     }

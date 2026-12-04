@@ -20,6 +20,7 @@ import com.tovel.ahorro.domain.TableGenerator
 import com.tovel.ahorro.domain.TableStyle
 import com.tovel.ahorro.testing.CountingWidgetUpdater
 import com.tovel.ahorro.testing.FakeTime
+import java.time.LocalDate
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -32,7 +33,6 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
-import java.time.LocalDate
 
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [35])
@@ -53,10 +53,13 @@ class RepositoryTest {
     @After
     fun tearDown() = db.close()
 
-    private suspend fun create(target: Long = 137_800, cells: List<Long> = TableGenerator.weighted(137_800, 52, TableStyle.SEQUENTIAL, usd), name: String = "Viaje") =
-        repo.createGoal(
-            GoalDraft(name, target, TableStyle.SEQUENTIAL, GoalTemplate.WEEKS_52, cells, GoalTheme.SAGE, GoalIcon.FLIGHT, null, "Playa", null),
-        )
+    private suspend fun create(
+        target: Long = 137_800,
+        cells: List<Long> = TableGenerator.weighted(137_800, 52, TableStyle.SEQUENTIAL, usd),
+        name: String = "Viaje",
+    ) = repo.createGoal(
+        GoalDraft(name, target, TableStyle.SEQUENTIAL, GoalTemplate.WEEKS_52, cells, GoalTheme.SAGE, GoalIcon.FLIGHT, null, "Playa", null),
+    )
 
     @Test
     fun createGoal_storesCellsAndSummary() = runTest {
@@ -239,7 +242,12 @@ class RepositoryTest {
             assertEquals(a.archived, b.archived)
             assertEquals(a.cells.map { it.amountCents to it.isChecked }, b.cells.map { it.amountCents to it.isChecked })
             assertEquals(a.schedules.map { it.processedCount }, b.schedules.map { it.processedCount })
-            assertEquals(a.deposits.map { it.date to it.amountCents }.sortedBy { it.first }, b.deposits.map { it.date to it.amountCents }.sortedBy { it.first })
+            assertEquals(
+                a.deposits.map {
+                    it.date to it.amountCents
+                }.sortedBy { it.first },
+                b.deposits.map { it.date to it.amountCents }.sortedBy { it.first },
+            )
         }
         // Tras importar, programar de nuevo no duplica depósitos.
         assertEquals(0, repo.processSchedules())

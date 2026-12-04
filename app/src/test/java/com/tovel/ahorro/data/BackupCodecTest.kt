@@ -47,7 +47,10 @@ class BackupCodecTest {
         assertEquals(BackupResult.Reason.CORRUPT, reason(file(validGoal.replace("\"date\":\"2026-12-02\"", "\"date\":\"ayer\""))))
         assertEquals(BackupResult.Reason.CORRUPT, reason(file(validGoal.replace("\"name\":\"Viaje\"", "\"name\":\"  \""))))
         // Dos depósitos en la misma casilla.
-        val dup = validGoal.replace("\"cell_index\":0}]", "\"cell_index\":0},{\"amount_cents\":100,\"type\":\"CELL\",\"date\":\"2026-12-02\",\"created_at\":\"2026-12-02T10:00:00Z\",\"cell_index\":0}]")
+        val dup = validGoal.replace(
+            "\"cell_index\":0}]",
+            "\"cell_index\":0},{\"amount_cents\":100,\"type\":\"CELL\",\"date\":\"2026-12-02\",\"created_at\":\"2026-12-02T10:00:00Z\",\"cell_index\":0}]",
+        )
         assertEquals(BackupResult.Reason.CORRUPT, reason(file(dup)))
     }
 

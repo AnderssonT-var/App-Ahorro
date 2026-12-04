@@ -1,9 +1,9 @@
 package com.tovel.ahorro.domain
 
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
 
 class SchedulesTest {
     private fun schedule(freq: Frequency, start: LocalDate, processed: Int = 0, enabled: Boolean = true) =
@@ -46,7 +46,12 @@ class SchedulesTest {
     fun disabled_orFuture_producesNothing() {
         val start = LocalDate.of(2026, 12, 10)
         assertTrue(ScheduleCalculator.dueOccurrences(schedule(Frequency.WEEKLY, start), LocalDate.of(2026, 12, 4)).isEmpty())
-        assertTrue(ScheduleCalculator.dueOccurrences(schedule(Frequency.WEEKLY, LocalDate.of(2026, 1, 1), enabled = false), LocalDate.of(2026, 12, 4)).isEmpty())
+        assertTrue(
+            ScheduleCalculator.dueOccurrences(
+                schedule(Frequency.WEEKLY, LocalDate.of(2026, 1, 1), enabled = false),
+                LocalDate.of(2026, 12, 4),
+            ).isEmpty(),
+        )
     }
 
     @Test

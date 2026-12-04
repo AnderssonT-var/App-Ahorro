@@ -64,7 +64,10 @@ val DarkAhorro = AhorroColors(
     isDark = true,
 )
 
-/** Colores de cada tema de meta. [tint] para barras y acentos, [deep] para fondos con texto blanco. */
+/**
+ * Colores de cada tema de meta. [tint] para barras y textos en modo claro (≥ 4,5:1 sobre blanco y
+ * sobre el gris de las tarjetas), [deep] para fondos con texto blanco, [tintDark] para modo oscuro.
+ */
 @Immutable
 data class GoalPalette(val tint: Color, val deep: Color, val tintDark: Color) {
     fun accent(dark: Boolean) = if (dark) tintDark else tint
@@ -73,11 +76,11 @@ data class GoalPalette(val tint: Color, val deep: Color, val tintDark: Color) {
     companion object {
         fun of(theme: GoalTheme): GoalPalette = when (theme) {
             GoalTheme.SAGE -> GoalPalette(Color(0xFF5E7056), Color(0xFF3F5239), Color(0xFF9CA890))
-            GoalTheme.OCEAN -> GoalPalette(Color(0xFF4E7F98), Color(0xFF2B556C), Color(0xFF8DB6CB))
-            GoalTheme.SUNRISE -> GoalPalette(Color(0xFFB46E4C), Color(0xFF7E4129), Color(0xFFE0A486))
-            GoalTheme.BERRY -> GoalPalette(Color(0xFF975C79), Color(0xFF6B3352), Color(0xFFCF9AB4))
-            GoalTheme.AMBER -> GoalPalette(Color(0xFFA47B35), Color(0xFF6E4E18), Color(0xFFD9B26B))
-            GoalTheme.GRAPHITE -> GoalPalette(Color(0xFF6A6D72), Color(0xFF45474B), Color(0xFFB0B2B6))
+            GoalTheme.OCEAN -> GoalPalette(Color(0xFF447085), Color(0xFF2B556C), Color(0xFF8DB6CB))
+            GoalTheme.SUNRISE -> GoalPalette(Color(0xFF985C40), Color(0xFF7E4129), Color(0xFFE0A486))
+            GoalTheme.BERRY -> GoalPalette(Color(0xFF925975), Color(0xFF6B3352), Color(0xFFCF9AB4))
+            GoalTheme.AMBER -> GoalPalette(Color(0xFF87652C), Color(0xFF6E4E18), Color(0xFFD9B26B))
+            GoalTheme.GRAPHITE -> GoalPalette(Color(0xFF686A6F), Color(0xFF45474B), Color(0xFFB0B2B6))
         }
     }
 }

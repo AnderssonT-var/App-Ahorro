@@ -2,7 +2,6 @@ package com.tovel.ahorro.ui.pro
 
 import android.app.Activity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -63,6 +63,7 @@ import com.tovel.ahorro.ui.components.contentWidth
 import com.tovel.ahorro.ui.navigation.ProRoute
 import com.tovel.ahorro.ui.theme.LocalAhorroColors
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -70,7 +71,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class ProUi(val isPro: Boolean = false, val price: String? = null, val purchase: PurchaseState = PurchaseState.Idle)
 
@@ -82,7 +82,12 @@ class ProViewModel @Inject constructor(
 ) : ViewModel() {
     val highlighted: ProFeature? = savedState.toRoute<ProRoute>().feature?.let { runCatching { ProFeature.valueOf(it) }.getOrNull() }
 
-    val ui: StateFlow<ProUi> = combine(billing.isPro, billing.price, billing.purchaseState, settings.settings) { pro, price, purchase, prefs ->
+    val ui: StateFlow<ProUi> = combine(billing.isPro, billing.price, billing.purchaseState, settings.settings) {
+            pro,
+            price,
+            purchase,
+            prefs,
+        ->
         ProUi(pro || prefs.proCached, price, purchase)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProUi())
 
@@ -134,11 +139,12 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
     val message by viewModel.message.collectAsStateWithLifecycle()
     val colors = LocalAhorroColors.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
 
     LaunchedEffect(message) {
         message?.let {
-            snackbar.showSnackbar(context.getString(it))
+            snackbar.showSnackbar(resources.getString(it))
             viewModel.consumeMessage()
         }
     }
@@ -160,16 +166,28 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(
-                Modifier.fillMaxSize().contentWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp).testTag("pro_screen"),
+                Modifier.fillMaxSize().contentWidth().verticalScroll(
+                    rememberScrollState(),
+                ).padding(horizontal = 24.dp, vertical = 8.dp).testTag("pro_screen"),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(84.dp).clip(CircleShape).background(colors.surface2), contentAlignment = Alignment.Center) {
-                    AppIcon(R.drawable.ic_workspace_premium, contentDescription = null, tint = colors.accent, modifier = Modifier.size(44.dp))
+                    AppIcon(
+                        R.drawable.ic_workspace_premium,
+                        contentDescription = null,
+                        tint = colors.accent,
+                        modifier = Modifier.size(44.dp),
+                    )
                 }
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.pro_name), style = MaterialTheme.typography.headlineMedium, color = colors.text)
                 Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.pro_subtitle), style = MaterialTheme.typography.bodyLarge, color = colors.muted, textAlign = TextAlign.Center)
+                Text(
+                    stringResource(R.string.pro_subtitle),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = colors.muted,
+                    textAlign = TextAlign.Center,
+                )
                 Spacer(Modifier.height(24.dp))
                 FEATURES.forEach { row ->
                     val highlighted = row.feature == viewModel.highlighted
@@ -186,7 +204,13 @@ fun ProScreen(onBack: () -> Unit, viewModel: ProViewModel = hiltViewModel()) {
                 }
                 Spacer(Modifier.height(24.dp))
                 if (ui.isPro) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("pro_active").semantics { liveRegion = LiveRegionMode.Polite }) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.testTag("pro_active").semantics {
+                            liveRegion =
+                                LiveRegionMode.Polite
+                        },
+                    ) {
                         AppIcon(R.drawable.ic_check_circle, contentDescription = null, tint = colors.accent)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.pro_already), style = MaterialTheme.typography.titleMedium, color = colors.text)

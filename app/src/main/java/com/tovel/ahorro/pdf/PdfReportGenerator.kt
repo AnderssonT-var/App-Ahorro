@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.graphics.toArgb
 import com.tovel.ahorro.R
 import com.tovel.ahorro.domain.AppCurrency
@@ -13,15 +14,14 @@ import com.tovel.ahorro.domain.DepositType
 import com.tovel.ahorro.domain.Goal
 import com.tovel.ahorro.domain.MoneyFormatter
 import com.tovel.ahorro.ui.theme.GoalPalette
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import androidx.annotation.VisibleForTesting
 import java.io.File
 import java.io.OutputStream
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Documento de varias páginas. En el teléfono es [PdfDocument]; en pruebas, uno que registra lo dibujado. */
 interface ReportDocument {
@@ -75,7 +75,10 @@ class PdfReportGenerator(
     private val bodyPaint = paint(10.5f, color = 0xFF1B1C1D.toInt())
     private val mutedPaint = paint(9.5f, color = 0xFF74777B.toInt())
     private val boldBody = paint(10.5f, bold = true, color = 0xFF1B1C1D.toInt())
-    private val linePaint = Paint().apply { color = 0x14000000; strokeWidth = 1f }
+    private val linePaint = Paint().apply {
+        color = 0x14000000
+        strokeWidth = 1f
+    }
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = 0xFFECEFF2.toInt() }
 
     suspend fun generate(goals: List<Goal>, currency: AppCurrency, today: LocalDate): File = withContext(Dispatchers.IO) {
@@ -146,7 +149,11 @@ class PdfReportGenerator(
             val saved = goals.sumOf { it.savedCents }
             val target = goals.sumOf { it.targetCents }
             c.drawText(
-                context.getString(R.string.pdf_summary, MoneyFormatter.format(saved, currency, locale), MoneyFormatter.format(target, currency, locale)),
+                context.getString(
+                    R.string.pdf_summary,
+                    MoneyFormatter.format(saved, currency, locale),
+                    MoneyFormatter.format(target, currency, locale),
+                ),
                 margin,
                 y,
                 boldBody,
@@ -182,7 +189,12 @@ class PdfReportGenerator(
             c.drawRoundRect(barRect, 5f, 5f, trackPaint)
             val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = tint }
             if (goal.progress > 0f) {
-                c.drawRoundRect(RectF(barRect.left, barRect.top, barRect.left + barRect.width() * goal.progress, barRect.bottom), 5f, 5f, fill)
+                c.drawRoundRect(
+                    RectF(barRect.left, barRect.top, barRect.left + barRect.width() * goal.progress, barRect.bottom),
+                    5f,
+                    5f,
+                    fill,
+                )
             }
             c.drawText("${goal.percent}%", pageWidth - margin - 40f, barTop + 9f, boldBody)
             y += 24f

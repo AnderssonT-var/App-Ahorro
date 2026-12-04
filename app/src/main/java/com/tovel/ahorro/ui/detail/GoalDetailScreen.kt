@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -69,6 +68,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -78,7 +78,6 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
-import com.tovel.ahorro.ui.components.dialogWidth
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tovel.ahorro.R
@@ -100,15 +99,16 @@ import com.tovel.ahorro.ui.components.GoalBadge
 import com.tovel.ahorro.ui.components.MoneyField
 import com.tovel.ahorro.ui.components.ShareUtils
 import com.tovel.ahorro.ui.components.contentWidth
+import com.tovel.ahorro.ui.components.dialogWidth
 import com.tovel.ahorro.ui.components.parseMoney
 import com.tovel.ahorro.ui.components.rememberCoverBitmap
 import com.tovel.ahorro.ui.theme.GoalPalette
 import com.tovel.ahorro.ui.theme.LocalAhorroColors
 import com.tovel.ahorro.ui.theme.LocalReduceMotion
 import com.tovel.ahorro.ui.theme.Motion
+import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.time.LocalDate
 
 private sealed interface DetailDialog {
     data object None : DetailDialog
@@ -133,6 +133,7 @@ fun GoalDetailScreen(
     val celebration by viewModel.celebration.collectAsStateWithLifecycle()
     val colors = LocalAhorroColors.current
     val context = LocalContext.current
+    val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     // El diálogo abierto se guarda como texto para sobrevivir a la rotación.
@@ -163,12 +164,16 @@ fun GoalDetailScreen(
                 is DetailEvent.Undoable -> launch {
                     // Un aviso nuevo reemplaza al anterior en lugar de hacer cola.
                     snackbar.currentSnackbarData?.dismiss()
-                    val result = snackbar.showSnackbar(context.getString(e.message), actionLabel = undoLabel, duration = SnackbarDuration.Short)
+                    val result = snackbar.showSnackbar(
+                        resources.getString(e.message),
+                        actionLabel = undoLabel,
+                        duration = SnackbarDuration.Short,
+                    )
                     if (result == SnackbarResult.ActionPerformed) viewModel.undo(e.undo)
                 }
                 is DetailEvent.Message -> launch {
                     snackbar.currentSnackbarData?.dismiss()
-                    snackbar.showSnackbar(context.getString(e.message))
+                    snackbar.showSnackbar(resources.getString(e.message))
                 }
                 is DetailEvent.NeedsPro -> onOpenPro(e.feature.name)
                 is DetailEvent.Duplicated -> onOpenGoal(e.goalId)
@@ -300,7 +305,12 @@ fun GoalDetailScreen(
                     if (result is RecalculationResult.Ok) close()
                 }
             })
-            DetailDialog.NewSchedule -> ScheduleDialog(null, state.currency, state.today, onDismiss = close, onSave = { amount, freq, start, note ->
+            DetailDialog.NewSchedule -> ScheduleDialog(null, state.currency, state.today, onDismiss = close, onSave = {
+                    amount,
+                    freq,
+                    start,
+                    note,
+                ->
                 viewModel.addSchedule(amount, freq, start, note)
                 close()
             }, onDelete = {})
@@ -341,7 +351,14 @@ private fun MenuItem(icon: Int, label: Int, tag: String, danger: Boolean = false
         text = { Text(stringResource(label), color = if (danger) MaterialTheme.colorScheme.error else colors.text) },
         leadingIcon = { AppIcon(icon, contentDescription = null, tint = if (danger) MaterialTheme.colorScheme.error else colors.text) },
         trailingIcon = if (pro) {
-            { AppIcon(R.drawable.ic_workspace_premium, contentDescription = stringResource(R.string.a11y_pro_locked), tint = colors.accent, modifier = Modifier.size(18.dp)) }
+            {
+                AppIcon(
+                    R.drawable.ic_workspace_premium,
+                    contentDescription = stringResource(R.string.a11y_pro_locked),
+                    tint = colors.accent,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         } else {
             null
         },
@@ -358,7 +375,12 @@ private fun CoverHeader(goal: Goal) {
         Modifier.fillMaxWidth().aspectRatio(2.1f).clip(MaterialTheme.shapes.large).background(palette.gradient()),
     ) {
         if (cover != null) {
-            Image(cover.asImageBitmap(), contentDescription = stringResource(R.string.a11y_cover, goal.name), contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            Image(
+                cover.asImageBitmap(),
+                contentDescription = stringResource(R.string.a11y_cover, goal.name),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
         }
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0x1A000000), Color(0x8C000000)))))
         Column(Modifier.align(Alignment.BottomStart).padding(18.dp)) {
@@ -383,7 +405,9 @@ private fun MilestoneOverlay(milestone: Milestone?, goal: Goal, onDismiss: () ->
     AnimatedVisibility(
         visible = milestone != null,
         enter = if (reduce) fadeIn(tween(0)) else fadeIn(tween(Motion.LONG)) + scaleIn(tween(Motion.LONG), initialScale = 0.85f),
-        exit = fadeOut(tween(if (reduce) 0 else Motion.MEDIUM)) + (if (reduce) scaleOut(tween(0), targetScale = 1f) else scaleOut(tween(Motion.MEDIUM), targetScale = 0.95f)),
+        exit =
+        fadeOut(tween(if (reduce) 0 else Motion.MEDIUM)) +
+            (if (reduce) scaleOut(tween(0), targetScale = 1f) else scaleOut(tween(Motion.MEDIUM), targetScale = 0.95f)),
     ) {
         Box(
             Modifier.fillMaxSize().background(Color(0x66000000))
@@ -430,6 +454,7 @@ private fun DepositSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetScope = rememberCoroutineScope()
+
     // Cierra la hoja con su animación y solo después avisa (patrón recomendado por Material 3).
     fun hideThen(action: () -> Unit) {
         sheetScope.launch { sheetState.hide() }.invokeOnCompletion { action() }
@@ -443,7 +468,10 @@ private fun DepositSheet(
     val amountEditable = deposit == null || deposit.type == DepositType.MANUAL || deposit.type == DepositType.QUICK
     val valid = !amountEditable || (parsed != null && parsed > 0)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.surface) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Text(
                 stringResource(if (deposit == null) R.string.deposit_new_title else R.string.deposit_edit_title),
                 style = MaterialTheme.typography.titleLarge,
@@ -473,11 +501,15 @@ private fun DepositSheet(
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     modifier = Modifier.fillMaxWidth().testTag("deposit_note"),
                 )
-                DateField(stringResource(R.string.deposit_date), LocalDate.ofEpochDay(dateDay), { it?.let { d -> dateDay = d.toEpochDay() } }, testTag = "deposit_date")
+                DateField(stringResource(R.string.deposit_date), LocalDate.ofEpochDay(dateDay), {
+                    it?.let { d -> dateDay = d.toEpochDay() }
+                }, testTag = "deposit_date")
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (deposit != null) {
-                    OutlinedButton(onClick = { confirmDelete = true }, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("deposit_delete")) {
+                    OutlinedButton(onClick = {
+                        confirmDelete = true
+                    }, modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("deposit_delete")) {
                         Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -498,7 +530,15 @@ private fun DepositSheet(
     if (confirmDelete) {
         ConfirmDialog(
             title = stringResource(R.string.deposit_delete_title),
-            body = stringResource(if (deposit?.type == DepositType.CELL) R.string.deposit_delete_cell_body else R.string.deposit_delete_body),
+            body = stringResource(
+                if (deposit?.type ==
+                    DepositType.CELL
+                ) {
+                    R.string.deposit_delete_cell_body
+                } else {
+                    R.string.deposit_delete_body
+                },
+            ),
             confirmLabel = stringResource(R.string.action_delete),
             destructive = true,
             onConfirm = {
@@ -528,7 +568,10 @@ internal fun RecalculateDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.recalc_body))
-                Text(stringResource(R.string.recalc_saved, MoneyFormatter.format(goal.savedCents, currency)), style = MaterialTheme.typography.bodySmall)
+                Text(
+                    stringResource(R.string.recalc_saved, MoneyFormatter.format(goal.savedCents, currency)),
+                    style = MaterialTheme.typography.bodySmall,
+                )
                 MoneyField(
                     value = text,
                     onValueChange = {
@@ -598,7 +641,12 @@ private fun ScheduleDialog(
                         ) { Text(stringResource(frequencyRes(f)), maxLines = 1) }
                     }
                 }
-                DateField(stringResource(R.string.schedule_start), LocalDate.ofEpochDay(startDay), { it?.let { d -> startDay = d.toEpochDay() } }, testTag = "schedule_start")
+                DateField(stringResource(R.string.schedule_start), LocalDate.ofEpochDay(startDay), {
+                    it?.let { d ->
+                        startDay =
+                            d.toEpochDay()
+                    }
+                }, testTag = "schedule_start")
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it.take(140) },
@@ -614,7 +662,9 @@ private fun ScheduleDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onSave(parsed!!, frequency, LocalDate.ofEpochDay(startDay), note) }, enabled = valid, modifier = Modifier.testTag("schedule_save")) {
+            TextButton(onClick = {
+                onSave(parsed!!, frequency, LocalDate.ofEpochDay(startDay), note)
+            }, enabled = valid, modifier = Modifier.testTag("schedule_save")) {
                 Text(stringResource(R.string.action_save))
             }
         },
