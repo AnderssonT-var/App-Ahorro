@@ -20,7 +20,7 @@ Lo que ya está hecho y lo que falta para pasar de prueba interna a producción.
 
 ## Lo que falta
 
-1. **Prueba cerrada** (requisito de Google para cuentas personales): 12 testers aceptan la invitación y la prueba corre 14 días seguidos. Hacen falta los 12 correos de Gmail. Con ellos se crea la lista, se publica 1 (1.0.0) en prueba cerrada y, al publicarla, Google revisa la app por primera vez.
+1. **Prueba cerrada — lista para enviar**: segmento «Prueba cerrada - Alpha» con el grupo `testers-community@googlegroups.com` (Testers Community), todos los países y la versión 1 (1.0.0). Falta que Andersson toque **Enviar 17 cambios a revisión** en Descripción general de la publicación. Cuando Google la apruebe, copiar el enlace de inscripción (Prueba cerrada › Alpha › Verificadores) y pegarlo en la app Testers Community. Necesita 12 testers inscritos durante 14 días seguidos.
 2. **Pedir acceso a producción** al terminar los 14 días (Panel › Solicitar acceso a producción).
 3. **AdMob**: cuando la app esté en la tienda, vincúlala (AdMob › Apps › Ahorro › Vincular a la tienda) y publica `app-ads.txt` en el sitio de Tovel. AdMob pedirá la cuenta bancaria para pagarte cuando llegues al umbral de pago.
 4. **Opcional**: inscribirte en el programa de cargos del servicio del 15 % (Play Console te lo ofrece en Notificaciones).
