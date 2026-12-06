@@ -20,10 +20,10 @@ Lo que ya está hecho y lo que falta para pasar de prueba interna a producción.
 
 ## Lo que falta
 
-1. **Prueba cerrada — lista para enviar**: segmento «Prueba cerrada - Alpha» con el grupo `testers-community@googlegroups.com` (Testers Community), todos los países y la versión 1 (1.0.0). **Enviada a revisión de Google el 4 dic 2026 (21:54)**. Cuando Google la apruebe, copiar el enlace de inscripción (Prueba cerrada › Alpha › Verificadores) y pegarlo en la app Testers Community. Necesita 12 testers inscritos durante 14 días seguidos.
+1. **Prueba cerrada — lista para enviar**: segmento «Prueba cerrada - Alpha» con el grupo `testers-community@googlegroups.com` (Testers Community), todos los países y la versión 1 (1.0.0). Enviada el 4 dic 2026 (21:54) y **aprobada/publicada ese mismo día**. Enlaces para testers: Android https://play.google.com/store/apps/details?id=com.tovel.ahorro · Web https://play.google.com/apps/testing/com.tovel.ahorro. Al 6 dic 2026: 1 de 12 testers inscritos. Cuando Google la apruebe, copiar el enlace de inscripción (Prueba cerrada › Alpha › Verificadores) y pegarlo en la app Testers Community. Necesita 12 testers inscritos durante 14 días seguidos.
 2. **Pedir acceso a producción** al terminar los 14 días (Panel › Solicitar acceso a producción).
 3. **AdMob**: cuando la app esté en la tienda, vincúlala (AdMob › Apps › Ahorro › Vincular a la tienda) y publica `app-ads.txt` en el sitio de Tovel. AdMob pedirá la cuenta bancaria para pagarte cuando llegues al umbral de pago.
 4. **Opcional**: inscribirte en el programa de cargos del servicio del 15 % (Play Console te lo ofrece en Notificaciones).
 5. **Al publicar**: agregar Ahorro al sitio de Tovel y a El desarrollador.
 
-> Mientras Google no revise la app, los testers la ven con el nombre temporal «com.tovel.ahorro (unreviewed)».
+> La app ya pasó la primera revisión: se ve con su nombre real, «Ahorro: reto de ahorro y metas».
