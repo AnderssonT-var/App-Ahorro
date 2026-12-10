@@ -45,6 +45,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -239,7 +240,7 @@ fun UnderlineTabs(labels: List<String>, selected: Int, onSelect: (Int) -> Unit, 
         labels.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).heightIn(min = 48.dp).clickable(role = Role.Tab) { onSelect(i) }
+                Modifier.weight(1f).heightIn(min = 48.dp).testTag("tab_index_$i").clickable(role = Role.Tab) { onSelect(i) }
                     .drawBehind {
                         val h = 2.5.dp.toPx()
                         drawRect(

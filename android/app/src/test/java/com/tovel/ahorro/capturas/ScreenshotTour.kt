@@ -182,6 +182,16 @@ class ScreenshotTour {
 
     private var skipIntro = true
 
+    /** Datos de ejemplo en el idioma de la captura. */
+    private val inEnglish get() = ApplicationProvider.getApplicationContext<Context>().resources.configuration.locales[0].language == "en"
+    private fun tr(es: String, en: String) = if (inEnglish) en else es
+    private val goalTrip get() = tr("Viaje a la playa", "Beach trip")
+    private val goalMoto get() = tr("Moto nueva", "New motorbike")
+    private val goalCasa get() = tr("Casa nueva", "New house")
+    private val goalFamily get() = tr("Viaje en familia", "Family trip")
+    private val goalFund get() = tr("Fondo de emergencia", "Emergency fund")
+    private val goalPhone get() = tr("Celular", "Phone")
+
     private fun day(d: LocalDate) = time.setDay(d)
 
     private val today: LocalDate = LocalDate.of(2026, 12, 4)
@@ -232,9 +242,9 @@ class ScreenshotTour {
         day(today.minusDays(120))
         val trip = repository.createGoal(
             GoalDraft(
-                "Viaje a la playa", 137_800, TableStyle.SEQUENTIAL, GoalTemplate.WEEKS_52,
+                goalTrip, 137_800, TableStyle.SEQUENTIAL, GoalTemplate.WEEKS_52,
                 TableGenerator.weighted(137_800, 52, TableStyle.SEQUENTIAL, usd), GoalTheme.OCEAN, GoalIcon.BEACH,
-                if (withCover) beachCover() else null, "Galápagos en julio", LocalDate.of(2027, 7, 15),
+                if (withCover) beachCover() else null, tr("Galápagos en julio", "Galápagos in July"), LocalDate.of(2027, 7, 15),
             ),
         )
         val tripCells = repository.getGoal(trip)!!.cells
@@ -248,18 +258,18 @@ class ScreenshotTour {
             repository.addDeposit(trip, 500, DepositType.QUICK, time.today(), null)
         }
         day(today.minusDays(9))
-        repository.addDeposit(trip, 25_000, DepositType.MANUAL, time.today(), "Bono de diciembre")
+        repository.addDeposit(trip, 25_000, DepositType.MANUAL, time.today(), tr("Bono de diciembre", "December bonus"))
         day(today)
         repository.toggleCell(trip, tripCells[30].id)
-        repository.addSchedule(trip, 2_500, Frequency.WEEKLY, today.plusDays(1), "Viernes de ahorro")
+        repository.addSchedule(trip, 2_500, Frequency.WEEKLY, today.plusDays(1), tr("Viernes de ahorro", "Savings Friday"))
         repository.markMilestonesSeen(trip, 7)
 
         day(today.minusDays(60))
         val moto = repository.createGoal(
             GoalDraft(
-                "Moto nueva", 250_000, TableStyle.PATTERN, GoalTemplate.FREE,
+                goalMoto, 250_000, TableStyle.PATTERN, GoalTemplate.FREE,
                 TableGenerator.weighted(250_000, 30, TableStyle.PATTERN, usd), GoalTheme.SUNRISE, GoalIcon.MOTORCYCLE,
-                null, "Para ir al trabajo", null,
+                null, tr("Para ir al trabajo", "For my commute"), null,
             ),
         )
         repository.getGoal(moto)!!.cells.take(11).forEachIndexed { i, cell ->
@@ -271,7 +281,7 @@ class ScreenshotTour {
             day(today.minusDays(200))
             val fund = repository.createGoal(
                 GoalDraft(
-                    "Fondo de emergencia", 505_000, TableStyle.SEQUENTIAL, GoalTemplate.ENVELOPES_100,
+                    goalFund, 505_000, TableStyle.SEQUENTIAL, GoalTemplate.ENVELOPES_100,
                     TableGenerator.weighted(505_000, 100, TableStyle.SEQUENTIAL, usd), GoalTheme.SAGE, GoalIcon.SAVINGS,
                     null, null, LocalDate.of(2027, 3, 31),
                 ),
@@ -284,7 +294,7 @@ class ScreenshotTour {
             day(today.minusDays(300))
             val phone = repository.createGoal(
                 GoalDraft(
-                    "Celular", 40_000, TableStyle.SEQUENTIAL, GoalTemplate.FREE, listOf(10_000, 10_000, 20_000),
+                    goalPhone, 40_000, TableStyle.SEQUENTIAL, GoalTemplate.FREE, listOf(10_000, 10_000, 20_000),
                     GoalTheme.BERRY, GoalIcon.PHONE, null, null, null,
                 ),
             )
@@ -333,14 +343,14 @@ class ScreenshotTour {
     fun es_inicio_y_detalle() {
         launch(pro = true)
         seed()
-        waitTag("goal_card_Viaje a la playa")
+        waitTag("goal_card_$goalTrip")
         shot("es", "10-inicio")
         compose.onNodeWithTag("home_list").performScrollToNode(hasTestTag("toggle_archived"))
         click("toggle_archived")
-        compose.onNodeWithTag("home_list").performScrollToNode(hasTestTag("goal_card_Celular"))
+        compose.onNodeWithTag("home_list").performScrollToNode(hasTestTag("goal_card_$goalPhone"))
         shot("es", "11-inicio-archivadas")
-        compose.onNodeWithTag("home_list").performScrollToNode(hasTestTag("goal_card_Viaje a la playa"))
-        click("goal_card_Viaje a la playa")
+        compose.onNodeWithTag("home_list").performScrollToNode(hasTestTag("goal_card_$goalTrip"))
+        click("goal_card_$goalTrip")
         waitTag("detail_list")
         shot("es", "20-detalle-portada")
         scrollList("detail_list", "cells_section")
@@ -523,9 +533,9 @@ class ScreenshotTour {
     fun oscuro() {
         launch(pro = true, mode = ThemeMode.DARK)
         seed()
-        waitTag("goal_card_Viaje a la playa")
+        waitTag("goal_card_$goalTrip")
         shot("oscuro", "10-inicio")
-        click("goal_card_Viaje a la playa")
+        click("goal_card_$goalTrip")
         waitTag("detail_list")
         shot("oscuro", "20-detalle-portada")
         scrollList("detail_list", "cells_section")
@@ -543,9 +553,9 @@ class ScreenshotTour {
     fun ingles() {
         launch(pro = false)
         seed(withCover = true, onlyTwo = true)
-        waitTag("goal_card_Viaje a la playa")
+        waitTag("goal_card_$goalTrip")
         shot("en", "10-home")
-        click("goal_card_Viaje a la playa")
+        click("goal_card_$goalTrip")
         waitTag("detail_list")
         shot("en", "20-detail")
         scrollList("detail_list", "cells_section")
@@ -563,9 +573,9 @@ class ScreenshotTour {
     fun tablet() {
         launch(pro = true)
         seed()
-        waitTag("goal_card_Viaje a la playa")
+        waitTag("goal_card_$goalTrip")
         shot("tablet", "10-inicio")
-        click("goal_card_Viaje a la playa")
+        click("goal_card_$goalTrip")
         waitTag("detail_list")
         shot("tablet", "20-detalle")
     }
@@ -577,9 +587,9 @@ class ScreenshotTour {
         org.robolectric.RuntimeEnvironment.setFontScale(2.0f)
         launch(pro = true)
         seed()
-        waitTag("goal_card_Viaje a la playa")
+        waitTag("goal_card_$goalTrip")
         shot("letra-grande", "10-inicio")
-        click("goal_card_Viaje a la playa")
+        click("goal_card_$goalTrip")
         waitTag("detail_list")
         scrollList("detail_list", "progress_section")
         shot("letra-grande", "20-detalle-progreso")
@@ -645,7 +655,7 @@ class ScreenshotTour {
     fun es_widget() {
         launch(pro = true)
         seed()
-        waitTag("goal_card_Viaje a la playa")
+        waitTag("goal_card_$goalTrip")
         val metrics = ApplicationProvider.getApplicationContext<Context>().resources.displayMetrics
         renderWidget(File(outDir, "es/81-widget.png"), metrics.widthPixels, (metrics.widthPixels * 1.1f).toInt(), 1f)
     }
@@ -658,19 +668,19 @@ class ScreenshotTour {
         settings.state.value = settings.state.value.copy(sharedName = "Andersson")
         val casa =
             runBlocking {
-                shared.create(NewSharedGoal("Casa nueva", GoalTheme.BERRY, GoalIcon.HOME, 1_500_000, AppCurrency.USD), "Andersson")
+                shared.create(NewSharedGoal(goalCasa, GoalTheme.BERRY, GoalIcon.HOME, 1_500_000, AppCurrency.USD), "Andersson")
             }
         shared.simulateJoin(casa, "luis", "Luis")
         shared.simulateJoin(casa, "sofi", "Sofi")
-        shared.simulateContribution(casa, "luis", "Luis", 25_000, "Quincena", hours(400))
-        shared.simulateContribution(casa, shared.myUid, "Andersson", 40_000, "Lo del sueldo", hours(300))
+        shared.simulateContribution(casa, "luis", "Luis", 25_000, tr("Quincena", "Payday"), hours(400))
+        shared.simulateContribution(casa, shared.myUid, "Andersson", 40_000, tr("Lo del sueldo", "From my salary"), hours(300))
         shared.simulateContribution(casa, "sofi", "Sofi", 12_000, null, hours(200))
-        shared.simulateContribution(casa, "luis", "Luis", 30_000, "Bono", hours(50))
+        shared.simulateContribution(casa, "luis", "Luis", 30_000, tr("Bono", "Bonus"), hours(50))
         shared.simulateContribution(casa, shared.myUid, "Andersson", 20_000, null, hours(20))
-        shared.simulateContribution(casa, "sofi", "Sofi", 8_000, "Ventas del fin de semana", hours(3))
+        shared.simulateContribution(casa, "sofi", "Sofi", 8_000, tr("Ventas del fin de semana", "Weekend sales"), hours(3))
         val familia = shared.seedForeignGoal(
             SharedGoal(
-                id = "familia", name = "Viaje en familia", theme = GoalTheme.SUNRISE, icon = GoalIcon.BEACH, targetCents = 300_000,
+                id = "familia", name = goalFamily, theme = GoalTheme.SUNRISE, icon = GoalIcon.BEACH, targetCents = 300_000,
                 currency = AppCurrency.USD, code = "K7Q29P", moderatorUid = "ana",
                 members = listOf(
                     SharedMember("ana", "Ana", MemberRole.MODERATOR, hours(900)),
@@ -682,7 +692,7 @@ class ScreenshotTour {
         )
         shared.simulateContribution("familia", "ana", "Ana", 60_000, null, hours(600))
         shared.simulateContribution("familia", shared.myUid, "Andersson", 35_000, null, hours(100))
-        shared.simulateContribution("familia", "pedro", "Pedro", 20_000, "Mi parte", hours(10))
+        shared.simulateContribution("familia", "pedro", "Pedro", 20_000, tr("Mi parte", "My share"), hours(10))
         check(familia == "K7Q29P")
         return casa to "familia"
     }
@@ -692,11 +702,11 @@ class ScreenshotTour {
         launch(pro = true)
         seed()
         val (casa, _) = seedShared()
-        scrollList("home_list", "shared_card_Viaje en familia")
+        scrollList("home_list", "shared_card_$goalFamily")
         compose.waitForIdle()
         scrollList("home_list", "shared_join")
         shot("es", "100-inicio-compartidas")
-        click("shared_card_Casa nueva")
+        click("shared_card_$goalCasa")
         waitTag("shared_detail_list")
         shot("es", "101-compartida-detalle")
         // Índices de la lista: 0 encabezado, 1 aportar, 2 integrantes, 3 historial, 4 invitación.
@@ -723,7 +733,7 @@ class ScreenshotTour {
         shot("es", "107-compartida-aportar")
         click("shared_contribute_save")
         click("shared_back")
-        click("shared_card_Viaje en familia")
+        click("shared_card_$goalFamily")
         waitTag("shared_detail_list")
         click("shared_menu")
         shot("es", "108-compartida-menu-integrante")
@@ -765,49 +775,55 @@ class ScreenshotTour {
         shot("es", "113-pro-compartidas")
     }
 
+    /** Capturas de la ficha de Google Play con el diseño 1.0.1 (oscuro + lima). */
     private fun storeTour(folder: String, homeTag: String) {
-        launch(pro = true)
+        launch(pro = true, mode = ThemeMode.DARK)
         seed()
+        seedShared()
         waitTag(homeTag)
+        compose.mainClock.advanceTimeBy(2_000)
         shot(folder, "1-inicio")
         click(homeTag)
         waitTag("detail_list")
         shot(folder, "2-detalle")
-        scrollList("detail_list", "cells_section")
+        topOf("detail_list", 1)
         shot(folder, "3-casillas")
-        scrollList("detail_list", "calendar_section")
-        shot(folder, "4-grafico-calendario")
-        scrollList("detail_list", "planning_section")
-        waitTag("simulator_input").performTextReplacement("40")
+        click("tab_index_1")
         compose.waitForIdle()
-        scrollList("detail_list", "planning_section")
-        shot(folder, "5-ritmo-simulador")
+        shot(folder, "4-avance")
+        click("tab_index_2")
+        compose.waitForIdle()
+        topOf("detail_list", 0)
+        shot(folder, "5-plan")
         click("detail_back")
-        click("fab_new_goal")
-        waitTag("template_WEEKS_52")
-        shot(folder, "6-plantillas")
-        click("wizard_close")
-        val metrics = ApplicationProvider.getApplicationContext<Context>().resources.displayMetrics
-        renderWidget(File(outDir, "$folder/7-widget.png"), metrics.widthPixels, metrics.heightPixels, 1.25f)
-        // Para la ficha se muestra la pantalla de compra (como la ve un usuario gratis).
+        scrollList("home_list", "shared_card_$goalCasa")
+        click("shared_card_$goalCasa")
+        waitTag("shared_detail_list")
+        compose.mainClock.advanceTimeBy(2_000)
+        shot(folder, "6-compartida")
+        click("shared_back")
+        compose.onNodeWithTag("home_list").performScrollToIndex(0)
+        click("tab_badges")
+        waitTag("badges_list")
+        shot(folder, "7-logros")
+        scenario?.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        // La pantalla de compra se muestra como la ve un usuario gratis.
         billing.ownedOnServer = false
         runBlocking { billing.refresh() }
         settings.state.value = settings.state.value.copy(proCached = false)
-        click("open_settings")
-        waitTag("settings_list")
-        scrollList("settings_list", "settings_pro")
-        click("settings_pro")
+        compose.onAllNodes(hasTestTag("tab_pro")).onFirst().performClick()
         waitTag("pro_buy")
         shot(folder, "8-pro")
     }
 
     @Test
     @Config(qualifiers = STORE_ES)
-    fun tienda_es() = storeTour("play-es", "goal_card_Viaje a la playa")
+    fun tienda_es() = storeTour("play-v2-es", "goal_card_$goalTrip")
 
     @Test
     @Config(qualifiers = STORE_EN)
-    fun tienda_en() = storeTour("play-en", "goal_card_Viaje a la playa")
+    fun tienda_en() = storeTour("play-v2-en", "goal_card_$goalTrip")
 
     /** Rediseño 1.0.1: recorrido en oscuro (y claro) para revisar el diseño nuevo. */
     @Test
@@ -824,13 +840,13 @@ class ScreenshotTour {
         skipIntro = true
         shot("v2", "01-inicio-vacio")
         seed()
-        waitTag("goal_card_Viaje a la playa")
+        waitTag("goal_card_$goalTrip")
         compose.mainClock.advanceTimeBy(2_000)
         shot("v2", "02-inicio")
-        scrollList("home_list", "goal_card_Moto nueva")
+        scrollList("home_list", "goal_card_$goalMoto")
         shot("v2", "03-inicio-metas")
         compose.onNodeWithTag("home_list").performScrollToIndex(0)
-        click("goal_card_Viaje a la playa")
+        click("goal_card_$goalTrip")
         waitTag("detail_list")
         shot("v2", "10-detalle")
         topOf("detail_list", 1)
@@ -855,8 +871,8 @@ class ScreenshotTour {
         launch(pro = true, mode = ThemeMode.DARK)
         seed()
         seedShared()
-        scrollList("home_list", "shared_card_Viaje en familia")
-        click("shared_card_Casa nueva")
+        scrollList("home_list", "shared_card_$goalFamily")
+        click("shared_card_$goalCasa")
         waitTag("shared_detail_list")
         compose.mainClock.advanceTimeBy(2_000)
         shot("v2", "30-compartida")
@@ -874,10 +890,10 @@ class ScreenshotTour {
     fun v2_claro_y_acento() {
         launch(pro = true, mode = ThemeMode.LIGHT, accent = 1)
         seed()
-        waitTag("goal_card_Viaje a la playa")
+        waitTag("goal_card_$goalTrip")
         compose.mainClock.advanceTimeBy(2_000)
         shot("v2", "50-inicio-claro-cielo")
-        click("goal_card_Viaje a la playa")
+        click("goal_card_$goalTrip")
         waitTag("detail_list")
         shot("v2", "51-detalle-claro-cielo")
     }
