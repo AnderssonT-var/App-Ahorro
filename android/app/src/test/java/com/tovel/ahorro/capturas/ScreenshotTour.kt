@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -160,6 +161,7 @@ class ScreenshotTour {
         onboardingDone: Boolean = true,
         mode: ThemeMode = ThemeMode.LIGHT,
         currency: AppCurrency = AppCurrency.USD,
+        accent: Int = 0,
     ) {
         if (pro) {
             billing.ownedOnServer = true
@@ -172,9 +174,13 @@ class ScreenshotTour {
             currencyChosen = true,
             themeMode = mode,
             proCached = pro,
+            accent = accent,
         )
         scenario = ActivityScenario.launch(MainActivity::class.java)
+        if (skipIntro) compose.waitUntil(10_000) { compose.onAllNodesWithTag("intro_animation").fetchSemanticsNodes().isEmpty() }
     }
+
+    private var skipIntro = true
 
     private fun day(d: LocalDate) = time.setDay(d)
 
@@ -802,6 +808,79 @@ class ScreenshotTour {
     @Test
     @Config(qualifiers = STORE_EN)
     fun tienda_en() = storeTour("play-en", "goal_card_Viaje a la playa")
+
+    /** Rediseño 1.0.1: recorrido en oscuro (y claro) para revisar el diseño nuevo. */
+    @Test
+    fun v2_rediseno() {
+        // Animación de entrada a mitad de camino.
+        skipIntro = false
+        compose.mainClock.autoAdvance = false
+        launch(pro = false, mode = ThemeMode.DARK)
+        compose.mainClock.advanceTimeBy(1_300)
+        val file = File(outDir, "v2/00-animacion-inicio.png").apply { parentFile?.mkdirs() }
+        captureScreenRoboImage(file.absolutePath, RoborazziOptions(taskType = RoborazziTaskType.Record))
+        compose.mainClock.autoAdvance = true
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("intro_animation").fetchSemanticsNodes().isEmpty() }
+        skipIntro = true
+        shot("v2", "01-inicio-vacio")
+        seed()
+        waitTag("goal_card_Viaje a la playa")
+        compose.mainClock.advanceTimeBy(2_000)
+        shot("v2", "02-inicio")
+        scrollList("home_list", "goal_card_Moto nueva")
+        shot("v2", "03-inicio-metas")
+        compose.onNodeWithTag("home_list").performScrollToIndex(0)
+        click("goal_card_Viaje a la playa")
+        waitTag("detail_list")
+        shot("v2", "10-detalle")
+        topOf("detail_list", 1)
+        shot("v2", "11-detalle-casillas")
+        compose.onAllNodes(hasText("Avance")).onFirst().performClick()
+        compose.waitForIdle()
+        shot("v2", "12-detalle-avance")
+        compose.onAllNodes(hasText("Plan")).onFirst().performClick()
+        compose.waitForIdle()
+        shot("v2", "13-detalle-plan")
+        compose.onAllNodes(hasText("Historial")).onFirst().performClick()
+        compose.waitForIdle()
+        shot("v2", "14-detalle-historial")
+        click("detail_back")
+        click("tab_badges")
+        waitTag("badges_list")
+        shot("v2", "20-logros")
+    }
+
+    @Test
+    fun v2_compartida_y_ajustes() {
+        launch(pro = true, mode = ThemeMode.DARK)
+        seed()
+        seedShared()
+        scrollList("home_list", "shared_card_Viaje en familia")
+        click("shared_card_Casa nueva")
+        waitTag("shared_detail_list")
+        compose.mainClock.advanceTimeBy(2_000)
+        shot("v2", "30-compartida")
+        compose.onNodeWithTag("shared_detail_list").performScrollToIndex(3)
+        shot("v2", "31-compartida-abajo")
+        click("shared_back")
+        click("tab_settings")
+        waitTag("settings_list")
+        shot("v2", "40-ajustes")
+        compose.onNodeWithTag("settings_list").performScrollToNode(hasTestTag("settings_appearance"))
+        shot("v2", "41-ajustes-apariencia")
+    }
+
+    @Test
+    fun v2_claro_y_acento() {
+        launch(pro = true, mode = ThemeMode.LIGHT, accent = 1)
+        seed()
+        waitTag("goal_card_Viaje a la playa")
+        compose.mainClock.advanceTimeBy(2_000)
+        shot("v2", "50-inicio-claro-cielo")
+        click("goal_card_Viaje a la playa")
+        waitTag("detail_list")
+        shot("v2", "51-detalle-claro-cielo")
+    }
 }
 
 const val PHONE_ES = "es-rEC-w411dp-h891dp-xxhdpi"

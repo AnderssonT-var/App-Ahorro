@@ -15,11 +15,13 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import com.tovel.ahorro.MainActivity
 import com.tovel.ahorro.R
 import com.tovel.ahorro.billing.BillingRepository
@@ -45,6 +47,12 @@ interface WorkScheduler {
 
     /** Revisión periódica de aportes en metas compartidas (solo si participas en alguna). */
     fun setSharedWatch(enabled: Boolean)
+
+    /** Vuelve a calcular el próximo recordatorio por meta (días y hora que eligió la persona). */
+    fun rescheduleGoalReminders() {}
+
+    /** Respaldo diario en Google Drive (solo si la persona conectó su cuenta). */
+    fun setGoogleBackup(enabled: Boolean) {}
 }
 
 @Singleton
@@ -90,7 +98,29 @@ class WorkManagerScheduler @Inject constructor(
         workManager.enqueueUniquePeriodicWork(SHARED_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
     }
 
+    override fun rescheduleGoalReminders() {
+        workManager.enqueueUniqueWork(
+            GOAL_REMINDER_PLAN,
+            ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<GoalReminderWorker>().setInputData(workDataOf(GoalReminderWorker.KEY_PLAN_ONLY to true)).build(),
+        )
+    }
+
+    override fun setGoogleBackup(enabled: Boolean) {
+        if (!enabled) {
+            workManager.cancelUniqueWork(GOOGLE_BACKUP_WORK)
+            return
+        }
+        val request = PeriodicWorkRequestBuilder<GoogleBackupWorker>(1, TimeUnit.DAYS)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .build()
+        workManager.enqueueUniquePeriodicWork(GOOGLE_BACKUP_WORK, ExistingPeriodicWorkPolicy.KEEP, request)
+    }
+
     companion object {
+        const val GOOGLE_BACKUP_WORK = "respaldo_google"
+        const val GOAL_REMINDER_PLAN = "recordatorios_metas_plan"
+        const val GOAL_REMINDER_WORK = "recordatorios_metas"
         const val SHARED_WORK = "aportes_compartidos"
         const val SCHEDULED_WORK = "depositos_programados"
         const val REMINDER_WORK = "recordatorio_inteligente"
@@ -144,6 +174,63 @@ class ReminderWorker @AssistedInject constructor(
     }
 }
 
+/**
+ * Recordatorios por meta. Un solo trabajo pendiente a la vez: espera hasta el próximo
+ * recordatorio activo, avisa de los que tocan en ese minuto y se vuelve a programar.
+ */
+@HiltWorker
+class GoalReminderWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val repository: GoalRepository,
+    private val time: TimeProvider,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val now = ZonedDateTime.ofInstant(time.now(), time.zone())
+        val active = repository.activeReminders()
+        if (!inputData.getBoolean(KEY_PLAN_ONLY, false)) {
+            val dueIds = inputData.getLongArray(KEY_DUE)?.toSet().orEmpty()
+            active.filter { it.first.id in dueIds }.forEach { (reminder, goalName) ->
+                Notifications.showGoalReminder(applicationContext, reminder.id, reminder.goalId, goalName)
+            }
+        }
+        // Próximo aviso: el más cercano entre todos los recordatorios activos.
+        val upcoming = active.mapNotNull { (r, _) -> r.nextAfter(now.plusSeconds(30))?.let { r.id to it } }
+        val next = upcoming.minByOrNull { it.second } ?: return Result.success()
+        val dueAtNext = upcoming.filter { it.second == next.second }.map { it.first }.toLongArray()
+        val delay = Duration.between(now, next.second).toMillis().coerceAtLeast(0)
+        WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+            WorkManagerScheduler.GOAL_REMINDER_WORK,
+            ExistingWorkPolicy.REPLACE,
+            OneTimeWorkRequestBuilder<GoalReminderWorker>()
+                .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+                .setInputData(workDataOf(KEY_DUE to dueAtNext))
+                .build(),
+        )
+        return Result.success()
+    }
+
+    companion object {
+        const val KEY_DUE = "due"
+        const val KEY_PLAN_ONLY = "plan_only"
+    }
+}
+
+/** Sube el respaldo diario a la carpeta privada de la app en Google Drive. */
+@HiltWorker
+class GoogleBackupWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val google: com.tovel.ahorro.data.backup.GoogleBackupManager,
+) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = when (google.backupNow()) {
+        com.tovel.ahorro.data.backup.GoogleResult.Done -> Result.success()
+        // Sin permiso vigente no se insiste: la persona verá en Ajustes que debe volver a conectar.
+        is com.tovel.ahorro.data.backup.GoogleResult.NeedsConsent -> Result.success()
+        else -> Result.retry()
+    }
+}
+
 object Notifications {
     const val CHANNEL_ID = "recordatorios"
     private const val REMINDER_ID = 1001
@@ -159,6 +246,34 @@ object Notifications {
 
     fun canPost(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    fun showGoalReminder(context: Context, reminderId: Long, goalId: Long, goalName: String): Boolean {
+        if (!canPost(context)) return false
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(MainActivity.EXTRA_OPEN_GOAL, goalId)
+        }
+        val pending = PendingIntent.getActivity(
+            context,
+            (2000 + reminderId).toInt(),
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(context.getString(R.string.goal_reminder_title, goalName))
+            .setContentText(context.getString(R.string.goal_reminder_body))
+            .setContentIntent(pending)
+            .setAutoCancel(true)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .build()
+        return try {
+            NotificationManagerCompat.from(context).notify((2000 + reminderId).toInt(), notification)
+            true
+        } catch (_: SecurityException) {
+            false
+        }
+    }
 
     fun showReminder(context: Context, days: Int): Boolean {
         if (!canPost(context)) return false

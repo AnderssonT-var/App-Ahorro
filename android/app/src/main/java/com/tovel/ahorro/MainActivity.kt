@@ -29,6 +29,7 @@ class MainActivity : AppCompatActivity() {
         splash.setKeepOnScreenCondition { viewModel.state.value == null }
         enableEdgeToEdge()
         viewModel.openSharedFromNotification(intent?.getStringExtra(SharedNotifications.EXTRA_SHARED_GOAL))
+        viewModel.openGoalFromNotification(intent?.getLongExtra(EXTRA_OPEN_GOAL, -1L) ?: -1L)
         setContent {
             val state by viewModel.state.collectAsStateWithLifecycle()
             val current = state
@@ -45,11 +46,16 @@ class MainActivity : AppCompatActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         viewModel.openSharedFromNotification(intent.getStringExtra(SharedNotifications.EXTRA_SHARED_GOAL))
+        viewModel.openGoalFromNotification(intent.getLongExtra(EXTRA_OPEN_GOAL, -1L))
     }
 
     override fun onStart() {
         super.onStart()
         viewModel.onForeground()
+    }
+
+    companion object {
+        const val EXTRA_OPEN_GOAL = "abrir_meta"
     }
 
     override fun onStop() {

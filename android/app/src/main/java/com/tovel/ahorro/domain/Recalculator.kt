@@ -34,7 +34,7 @@ object Recalculator {
         val checkedCount = goal.cells.size - pending.size
         val room = (TableGenerator.MAX_CELLS - checkedCount).coerceAtLeast(1)
         val desired = if (pending.isEmpty()) {
-            if (goal.style == TableStyle.SEQUENTIAL) {
+            if (goal.style != TableStyle.PATTERN) {
                 TableGenerator.sequential(remaining, currency).size
             } else {
                 GoalTemplate.FREE.defaultCells
@@ -42,7 +42,7 @@ object Recalculator {
         } else {
             pending.size
         }
-        val maxBySteps = (remaining / currency.minimumStepCents).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val maxBySteps = (remaining / TableGenerator.stepFor(remaining, currency)).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val count = desired.coerceAtMost(room).coerceAtMost(maxBySteps).coerceAtLeast(1)
         val amounts = TableGenerator.weighted(remaining, count, goal.style, currency, seed = goal.id.toInt() + count)
         val updated = pending.take(count).mapIndexed { i, cell -> cell.id to amounts[i] }

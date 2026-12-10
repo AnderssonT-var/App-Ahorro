@@ -222,6 +222,8 @@ class PdfReportGenerator(
                     DepositType.MANUAL -> context.getString(R.string.deposit_type_manual)
                     DepositType.QUICK -> context.getString(R.string.deposit_type_quick)
                     DepositType.SCHEDULED -> context.getString(R.string.deposit_type_scheduled)
+                    DepositType.WITHDRAWAL -> context.getString(R.string.deposit_type_withdrawal)
+                    DepositType.INITIAL -> context.getString(R.string.deposit_type_initial)
                 }
                 c.drawText(type, margin + 110f, y, bodyPaint)
                 deposit.note?.let { c.drawText(ellipsize(it, 34), margin + 220f, y, mutedPaint) }

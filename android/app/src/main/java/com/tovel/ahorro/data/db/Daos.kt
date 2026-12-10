@@ -38,6 +38,10 @@ interface GoalDao {
     @Query("SELECT * FROM goals ORDER BY archived ASC, updated_at DESC")
     suspend fun getAll(): List<GoalWithRelations>
 
+    @Transaction
+    @Query("SELECT * FROM goals ORDER BY archived ASC, updated_at DESC")
+    fun observeAll(): Flow<List<GoalWithRelations>>
+
     @Query("SELECT COUNT(*) FROM goals WHERE archived = 0")
     suspend fun countActive(): Int
 
@@ -119,11 +123,29 @@ interface DepositDao {
     @Query("SELECT * FROM deposits WHERE cell_id = :cellId")
     suspend fun forCell(cellId: Long): DepositEntity?
 
-    @Query("SELECT MAX(d.epoch_day) FROM deposits d JOIN goals g ON g.id = d.goal_id WHERE g.archived = 0")
+    @Query("SELECT MAX(d.epoch_day) FROM deposits d JOIN goals g ON g.id = d.goal_id WHERE g.archived = 0 AND d.amount_cents > 0")
     suspend fun lastActiveDepositDay(): Long?
 
     @Query("SELECT COALESCE(SUM(amount_cents), 0) FROM deposits WHERE goal_id = :goalId")
     suspend fun savedFor(goalId: Long): Long
+}
+
+@Dao
+interface ReminderDao {
+    @Insert
+    suspend fun insert(reminder: ReminderEntity): Long
+
+    @Query("UPDATE reminders SET enabled = :enabled WHERE id = :id")
+    suspend fun setEnabled(id: Long, enabled: Boolean)
+
+    @Query("DELETE FROM reminders WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT r.* FROM reminders r JOIN goals g ON g.id = r.goal_id WHERE r.enabled = 1 AND g.archived = 0")
+    suspend fun activeEnabled(): List<ReminderEntity>
+
+    @Query("SELECT COUNT(*) FROM reminders WHERE goal_id = :goalId")
+    suspend fun countFor(goalId: Long): Int
 }
 
 @Dao

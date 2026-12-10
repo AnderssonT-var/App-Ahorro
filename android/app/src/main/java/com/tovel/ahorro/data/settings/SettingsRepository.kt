@@ -25,7 +25,7 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
     val currency: AppCurrency = AppCurrency.DEFAULT,
     val currencyChosen: Boolean = false,
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.DARK,
     val biometricEnabled: Boolean = false,
     val remindersEnabled: Boolean = false,
     val reminderDays: Int = 2,
@@ -36,6 +36,16 @@ data class AppSettings(
     val sharedName: String? = null,
     /** Última vez (epoch ms) que se revisaron aportes ajenos para avisar. */
     val sharedSeenAt: Long = 0L,
+    /** Color de acento (0 = Lima, gratis; 1-4 son de Pro). */
+    val accent: Int = 0,
+    /** Letra (0 = Moderna, gratis; 1-2 son de Pro). */
+    val font: Int = 0,
+    /** Correo de la cuenta de Google con la que se respalda (null = sin conectar). */
+    val googleAccount: String? = null,
+    /** La persona ocultó la tarjeta «Guarda tus metas en Google». */
+    val googleCardHidden: Boolean = false,
+    /** Última copia subida a Google Drive (epoch ms, 0 = nunca). */
+    val googleBackupAt: Long = 0L,
 )
 
 interface SettingsStore {
@@ -52,6 +62,11 @@ interface SettingsStore {
     suspend fun incrementLaunchCount()
     suspend fun setSharedName(name: String)
     suspend fun setSharedSeenAt(epochMillis: Long)
+    suspend fun setAccent(index: Int) {}
+    suspend fun setFont(index: Int) {}
+    suspend fun setGoogleAccount(email: String?) {}
+    suspend fun setGoogleCardHidden(hidden: Boolean) {}
+    suspend fun setGoogleBackupAt(epochMillis: Long) {}
 }
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "ajustes")
@@ -74,6 +89,11 @@ class SettingsRepository @Inject constructor(
         val launches = intPreferencesKey("launch_count")
         val sharedName = stringPreferencesKey("shared_name")
         val sharedSeen = longPreferencesKey("shared_seen_at")
+        val accent = intPreferencesKey("accent")
+        val font = intPreferencesKey("font")
+        val googleAccount = stringPreferencesKey("google_account")
+        val googleHidden = booleanPreferencesKey("google_card_hidden")
+        val googleBackupAt = longPreferencesKey("google_backup_at")
     }
 
     override val settings: Flow<AppSettings> = store.data.map { p ->
@@ -81,7 +101,8 @@ class SettingsRepository @Inject constructor(
             onboardingDone = p[Keys.onboarding] ?: false,
             currency = p[Keys.currency]?.let { AppCurrency.fromCode(it) } ?: AppCurrency.suggestedFor(Locale.getDefault()),
             currencyChosen = p[Keys.currency] != null,
-            themeMode = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.SYSTEM,
+            // Desde 1.0.1 el diseño es oscuro primero: quien nunca eligió tema empieza en oscuro.
+            themeMode = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.DARK,
             biometricEnabled = p[Keys.biometric] ?: false,
             remindersEnabled = p[Keys.reminders] ?: false,
             reminderDays = p[Keys.reminderDays] ?: 2,
@@ -90,6 +111,11 @@ class SettingsRepository @Inject constructor(
             launchCount = p[Keys.launches] ?: 0,
             sharedName = p[Keys.sharedName],
             sharedSeenAt = p[Keys.sharedSeen] ?: 0L,
+            accent = p[Keys.accent] ?: 0,
+            font = p[Keys.font] ?: 0,
+            googleAccount = p[Keys.googleAccount],
+            googleCardHidden = p[Keys.googleHidden] ?: false,
+            googleBackupAt = p[Keys.googleBackupAt] ?: 0L,
         )
     }
 
@@ -125,5 +151,20 @@ class SettingsRepository @Inject constructor(
     }
     override suspend fun setSharedSeenAt(epochMillis: Long) {
         store.edit { it[Keys.sharedSeen] = epochMillis }
+    }
+    override suspend fun setAccent(index: Int) {
+        store.edit { it[Keys.accent] = index }
+    }
+    override suspend fun setFont(index: Int) {
+        store.edit { it[Keys.font] = index }
+    }
+    override suspend fun setGoogleAccount(email: String?) {
+        store.edit { if (email == null) it.remove(Keys.googleAccount) else it[Keys.googleAccount] = email }
+    }
+    override suspend fun setGoogleCardHidden(hidden: Boolean) {
+        store.edit { it[Keys.googleHidden] = hidden }
+    }
+    override suspend fun setGoogleBackupAt(epochMillis: Long) {
+        store.edit { it[Keys.googleBackupAt] = epochMillis }
     }
 }

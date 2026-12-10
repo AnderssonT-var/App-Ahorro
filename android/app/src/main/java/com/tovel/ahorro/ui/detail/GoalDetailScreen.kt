@@ -24,23 +24,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -51,12 +46,11 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -77,6 +71,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -99,16 +94,26 @@ import com.tovel.ahorro.ui.components.AppIcon
 import com.tovel.ahorro.ui.components.ConfirmDialog
 import com.tovel.ahorro.ui.components.DateField
 import com.tovel.ahorro.ui.components.GoalBadge
+import com.tovel.ahorro.ui.components.LimePill
 import com.tovel.ahorro.ui.components.MoneyField
+import com.tovel.ahorro.ui.components.PillBubble
+import com.tovel.ahorro.ui.components.RoundButton
 import com.tovel.ahorro.ui.components.ShareUtils
+import com.tovel.ahorro.ui.components.UnderlineTabs
 import com.tovel.ahorro.ui.components.contentWidth
 import com.tovel.ahorro.ui.components.dialogWidth
 import com.tovel.ahorro.ui.components.parseMoney
 import com.tovel.ahorro.ui.components.rememberCoverBitmap
+import com.tovel.ahorro.ui.theme.AccentColor
+import com.tovel.ahorro.ui.theme.Cream
 import com.tovel.ahorro.ui.theme.GoalPalette
+import com.tovel.ahorro.ui.theme.Ink
 import com.tovel.ahorro.ui.theme.LocalAhorroColors
 import com.tovel.ahorro.ui.theme.LocalReduceMotion
 import com.tovel.ahorro.ui.theme.Motion
+import com.tovel.ahorro.ui.theme.ProvideColors
+import com.tovel.ahorro.ui.theme.inkAhorro
+import com.tovel.ahorro.ui.theme.lightAhorro
 import java.time.LocalDate
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -121,6 +126,8 @@ private sealed interface DetailDialog {
     data object NewSchedule : DetailDialog
     data class EditSchedule(val scheduleId: Long) : DetailDialog
     data object ConfirmDelete : DetailDialog
+    data object Withdraw : DetailDialog
+    data object NewReminder : DetailDialog
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -149,6 +156,8 @@ fun GoalDetailScreen(
         "new_schedule" -> DetailDialog.NewSchedule
         "edit_schedule" -> DetailDialog.EditSchedule(dialogId)
         "delete" -> DetailDialog.ConfirmDelete
+        "withdraw" -> DetailDialog.Withdraw
+        "reminder" -> DetailDialog.NewReminder
         else -> DetailDialog.None
     }
     fun open(key: String, id: Long = -1L) {
@@ -191,110 +200,180 @@ fun GoalDetailScreen(
         return
     }
 
-    Box(Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = colors.bg,
-            snackbarHost = { SnackbarHost(snackbar, Modifier.navigationBarsPadding()) },
-            topBar = {
-                TopAppBar(
-                    title = { Text(goal?.name.orEmpty(), maxLines = 1) },
-                    navigationIcon = {
-                        IconButton(onClick = onBack, modifier = Modifier.testTag("detail_back")) {
-                            AppIcon(R.drawable.ic_arrow_back, contentDescription = stringResource(R.string.action_back))
-                        }
-                    },
-                    actions = {
-                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.testTag("detail_menu")) {
-                            AppIcon(R.drawable.ic_more_vert, contentDescription = stringResource(R.string.a11y_more_options))
-                        }
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            MenuItem(R.drawable.ic_edit, R.string.menu_edit, "menu_edit") {
-                                menuOpen = false
-                                goal?.let { onEdit(it.id) }
-                            }
-                            MenuItem(R.drawable.ic_calculate, R.string.menu_recalculate, "menu_recalculate") {
-                                menuOpen = false
-                                open("recalc")
-                            }
-                            MenuItem(R.drawable.ic_picture_as_pdf, R.string.menu_pdf, "menu_pdf", pro = !state.isPro) {
-                                menuOpen = false
-                                if (viewModel.requirePro(ProFeature.PDF) && goal != null) {
-                                    scope.launch {
-                                        runCatching { PdfReportGenerator(context).generate(listOf(goal), state.currency, state.today) }
-                                            .onSuccess { ShareUtils.sharePdf(context, it) }
-                                            .onFailure { snackbar.showSnackbar(pdfError) }
+    val base = LocalAhorroColors.current
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    LightStatusBar()
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Cream, 0.5f to Cream, 0.5f to Ink, 1f to Ink))) {
+        if (goal != null) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().testTag("detail_list"),
+                contentPadding = PaddingValues(bottom = 0.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                item(key = "header") {
+                    ProvideColors(lightAhorro(AccentColor.entries.firstOrNull { it.main == base.lime } ?: AccentColor.LIME)) {
+                        CreamHeader(
+                            goal = goal,
+                            currency = state.currency,
+                            streakDays = state.streak.current,
+                            onBack = onBack,
+                            menu = {
+                                Box {
+                                    RoundButton(
+                                        R.drawable.ic_more_vert,
+                                        stringResource(R.string.a11y_more_options),
+                                        { menuOpen = true },
+                                        Modifier.testTag("detail_menu"),
+                                        container = Color(0xFF121512),
+                                        tint = Color.White,
+                                    )
+                                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                        MenuItem(R.drawable.ic_edit, R.string.menu_edit, "menu_edit") {
+                                            menuOpen = false
+                                            onEdit(goal.id)
+                                        }
+                                        MenuItem(R.drawable.ic_add, R.string.deposit_new_title, "menu_deposit") {
+                                            menuOpen = false
+                                            open("new_deposit")
+                                        }
+                                        MenuItem(R.drawable.ic_remove, R.string.withdraw_title, "menu_withdraw") {
+                                            menuOpen = false
+                                            open("withdraw")
+                                        }
+                                        MenuItem(R.drawable.ic_calculate, R.string.menu_recalculate, "menu_recalculate") {
+                                            menuOpen = false
+                                            open("recalc")
+                                        }
+                                        MenuItem(R.drawable.ic_picture_as_pdf, R.string.menu_pdf, "menu_pdf", pro = !state.isPro) {
+                                            menuOpen = false
+                                            if (viewModel.requirePro(ProFeature.PDF)) {
+                                                scope.launch {
+                                                    runCatching {
+                                                        PdfReportGenerator(context).generate(listOf(goal), state.currency, state.today)
+                                                    }
+                                                        .onSuccess { ShareUtils.sharePdf(context, it) }
+                                                        .onFailure { snackbar.showSnackbar(pdfError) }
+                                                }
+                                            }
+                                        }
+                                        MenuItem(R.drawable.ic_content_copy, R.string.menu_duplicate, "menu_duplicate") {
+                                            menuOpen = false
+                                            viewModel.duplicate("${goal.name} $copySuffix")
+                                        }
+                                        if (goal.archived) {
+                                            MenuItem(R.drawable.ic_unarchive, R.string.menu_unarchive, "menu_unarchive") {
+                                                menuOpen = false
+                                                viewModel.setArchived(false)
+                                            }
+                                        } else {
+                                            MenuItem(R.drawable.ic_archive, R.string.menu_archive, "menu_archive") {
+                                                menuOpen = false
+                                                viewModel.setArchived(true)
+                                            }
+                                        }
+                                        MenuItem(R.drawable.ic_delete, R.string.menu_delete, "menu_delete", danger = true) {
+                                            menuOpen = false
+                                            open("delete")
+                                        }
                                     }
                                 }
-                            }
-                            MenuItem(R.drawable.ic_content_copy, R.string.menu_duplicate, "menu_duplicate") {
-                                menuOpen = false
-                                goal?.let { viewModel.duplicate("${it.name} $copySuffix") }
-                            }
-                            if (goal?.archived == true) {
-                                MenuItem(R.drawable.ic_unarchive, R.string.menu_unarchive, "menu_unarchive") {
-                                    menuOpen = false
-                                    viewModel.setArchived(false)
+                            },
+                        )
+                    }
+                }
+                item(key = "sheet") {
+                    ProvideColors(inkAhorro(base)) {
+                        val ink = LocalAhorroColors.current
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)).background(ink.bg)
+                                .heightIn(min = 560.dp).padding(top = 10.dp, bottom = 120.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Box(
+                                Modifier.size(
+                                    width = 40.dp,
+                                    height = 4.dp,
+                                ).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.18f)),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            UnderlineTabs(
+                                listOf(
+                                    stringResource(R.string.detail_tab_cells),
+                                    stringResource(R.string.detail_tab_progress),
+                                    stringResource(R.string.detail_tab_plan),
+                                    stringResource(R.string.detail_tab_history),
+                                ),
+                                tab,
+                                { tab = it },
+                                Modifier.contentWidth().padding(horizontal = 8.dp).testTag("detail_tabs"),
+                            )
+                            Column(
+                                Modifier.contentWidth().fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp),
+                            ) {
+                                when (tab) {
+                                    0 -> {
+                                        QuickDepositSection(state.currency, onQuick = viewModel::quickDeposit, onManual = {
+                                            open("new_deposit")
+                                        })
+                                        CellsSection(goal, state.currency, onToggle = viewModel::toggleCell)
+                                    }
+                                    1 -> {
+                                        ProgressSection(goal, state.currency)
+                                        ChartSection(goal, state.currency, state.today)
+                                        CalendarSection(goal, state.streak, state.today)
+                                    }
+                                    2 -> {
+                                        PlanningSection(goal, state.currency, state.pace, state.today, onAddDeadline = { onEdit(goal.id) })
+                                        RemindersSection(
+                                            goal,
+                                            state.isPro,
+                                            onAdd = { if (viewModel.canAddReminder()) open("reminder") },
+                                            onToggle = { r, on -> viewModel.setReminderEnabled(r.id, on) },
+                                            onDelete = { viewModel.deleteReminder(it.id) },
+                                        )
+                                        SchedulesSection(
+                                            goal,
+                                            state.currency,
+                                            state.isPro,
+                                            onAdd = { if (viewModel.requirePro(ProFeature.SCHEDULED)) open("new_schedule") },
+                                            onEdit = { if (viewModel.requirePro(ProFeature.SCHEDULED)) open("edit_schedule", it.id) },
+                                            onToggle = { sc, enabled -> viewModel.setScheduleEnabled(sc.id, enabled) },
+                                        )
+                                    }
+                                    else -> DepositsSection(goal, state.currency) { open("edit_deposit", it.id) }
                                 }
-                            } else {
-                                MenuItem(R.drawable.ic_archive, R.string.menu_archive, "menu_archive") {
-                                    menuOpen = false
-                                    viewModel.setArchived(true)
-                                }
-                            }
-                            MenuItem(R.drawable.ic_delete, R.string.menu_delete, "menu_delete", danger = true) {
-                                menuOpen = false
-                                open("delete")
                             }
                         }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.bg),
-                )
-            },
-        ) { padding ->
-            if (goal == null) return@Scaffold
-            // Las secciones se escriben una vez y se acomodan en una o dos columnas según el ancho.
-            val left: List<@Composable () -> Unit> = listOf(
-                { CoverHeader(goal) },
-                { ProgressSection(goal, state.currency) },
-                { QuickDepositSection(state.currency, onQuick = viewModel::quickDeposit, onManual = { open("new_deposit") }) },
-                { CellsSection(goal, state.currency, onToggle = viewModel::toggleCell) },
-            )
-            val right: List<@Composable () -> Unit> = listOf(
-                { ChartSection(goal, state.currency, state.today) },
-                { CalendarSection(goal, state.streak, state.today) },
-                { PlanningSection(goal, state.currency, state.pace, state.today, onAddDeadline = { onEdit(goal.id) }) },
-                {
-                    SchedulesSection(
-                        goal,
-                        state.currency,
-                        state.isPro,
-                        onAdd = { if (viewModel.requirePro(ProFeature.SCHEDULED)) open("new_schedule") },
-                        onEdit = { if (viewModel.requirePro(ProFeature.SCHEDULED)) open("edit_schedule", it.id) },
-                        onToggle = { s, enabled -> viewModel.setScheduleEnabled(s.id, enabled) },
+                    }
+                }
+            }
+            // Botón flotante: marca la siguiente casilla.
+            val next = goal.nextCell
+            Column(
+                Modifier.align(
+                    Alignment.BottomCenter,
+                ).fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp).contentWidth(),
+            ) {
+                SnackbarHost(snackbar)
+                if (next != null) {
+                    val remaining = goal.cells.size - goal.checkedCells
+                    LimePill(
+                        text = stringResource(R.string.detail_mark_next, MoneyFormatter.formatCompact(next.amountCents, state.currency)),
+                        onClick = viewModel::markNext,
+                        modifier = Modifier.testTag("mark_next"),
+                        leading = { PillBubble { Text("$remaining", color = base.lime, fontWeight = FontWeight.ExtraBold) } },
+                        trailing = {
+                            PillBubble {
+                                AppIcon(
+                                    R.drawable.ic_arrow_forward,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        },
                     )
-                },
-                { DepositsSection(goal, state.currency) { open("edit_deposit", it.id) } },
-            )
-            BoxWithConstraints(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-                if (maxWidth >= 840.dp) {
-                    // Tablet o pantalla grande: dos columnas que se desplazan juntas.
-                    Row(
-                        Modifier.fillMaxSize().widthIn(max = 1200.dp).verticalScroll(rememberScrollState())
-                            .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 48.dp)
-                            .testTag("detail_list"),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    ) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { left.forEach { it() } }
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { right.forEach { it() } }
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize().contentWidth().testTag("detail_list"),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 48.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        (left + right).forEach { section -> item { section() } }
-                    }
                 }
             }
         }
@@ -361,6 +440,14 @@ fun GoalDetailScreen(
                 },
                 onDismiss = close,
             )
+            DetailDialog.Withdraw -> DepositSheet(null, state.currency, state.today, onDismiss = close, onSave = { amount, note, date ->
+                viewModel.withdraw(amount, note, date)
+                close()
+            }, onDelete = {}, withdraw = true)
+            DetailDialog.NewReminder -> ReminderSheet(onDismiss = close, onSave = { mask, minute ->
+                viewModel.addReminder(mask, minute)
+                close()
+            })
             DetailDialog.None -> Unit
         }
     }
@@ -475,6 +562,7 @@ private fun DepositSheet(
     onDismiss: () -> Unit,
     onSave: (Long, String, LocalDate) -> Unit,
     onDelete: () -> Unit,
+    withdraw: Boolean = false,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val sheetScope = rememberCoroutineScope()
@@ -484,12 +572,15 @@ private fun DepositSheet(
         sheetScope.launch { sheetState.hide() }.invokeOnCompletion { action() }
     }
     val colors = LocalAhorroColors.current
-    var amount by rememberSaveable { mutableStateOf(deposit?.let { MoneyFormatter.toInput(it.amountCents, currency) } ?: "") }
+    var amount by rememberSaveable {
+        mutableStateOf(deposit?.let { MoneyFormatter.toInput(kotlin.math.abs(it.amountCents), currency) } ?: "")
+    }
     var note by rememberSaveable { mutableStateOf(deposit?.note.orEmpty()) }
     var dateDay by rememberSaveable { mutableLongStateOf((deposit?.date ?: today).toEpochDay()) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     val parsed = parseMoney(amount, currency)
-    val amountEditable = deposit == null || deposit.type == DepositType.MANUAL || deposit.type == DepositType.QUICK
+    val amountEditable =
+        deposit == null || deposit.type in setOf(DepositType.MANUAL, DepositType.QUICK, DepositType.WITHDRAWAL, DepositType.INITIAL)
     val valid = !amountEditable || (parsed != null && parsed > 0)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = colors.surface) {
         Column(
@@ -497,10 +588,17 @@ private fun DepositSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(if (deposit == null) R.string.deposit_new_title else R.string.deposit_edit_title),
+                stringResource(
+                    when {
+                        withdraw -> R.string.withdraw_title
+                        deposit == null -> R.string.deposit_new_title
+                        else -> R.string.deposit_edit_title
+                    },
+                ),
                 style = MaterialTheme.typography.titleLarge,
                 color = colors.text,
             )
+            if (withdraw) Text(stringResource(R.string.withdraw_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
             if (amountEditable) {
                 MoneyField(
                     value = amount,
@@ -512,7 +610,7 @@ private fun DepositSheet(
                 )
             } else {
                 Text(
-                    stringResource(R.string.deposit_amount_locked, MoneyFormatter.format(deposit!!.amountCents, currency)),
+                    stringResource(R.string.deposit_amount_locked, MoneyFormatter.format(kotlin.math.abs(deposit!!.amountCents), currency)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.muted,
                 )
@@ -540,7 +638,7 @@ private fun DepositSheet(
                 if (deposit?.type != DepositType.SCHEDULED) {
                     Button(
                         onClick = {
-                            val amountToSave = if (amountEditable) parsed!! else deposit!!.amountCents
+                            val amountToSave = if (amountEditable) parsed!! else kotlin.math.abs(deposit!!.amountCents)
                             val dateToSave = LocalDate.ofEpochDay(dateDay)
                             hideThen { onSave(amountToSave, note, dateToSave) }
                         },

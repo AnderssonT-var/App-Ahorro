@@ -13,6 +13,7 @@ import com.tovel.ahorro.data.covers.CoverStore
 import com.tovel.ahorro.data.settings.SettingsStore
 import com.tovel.ahorro.domain.AppCurrency
 import com.tovel.ahorro.domain.FreeLimits
+import com.tovel.ahorro.domain.GoalCategory
 import com.tovel.ahorro.domain.GoalIcon
 import com.tovel.ahorro.domain.GoalTemplate
 import com.tovel.ahorro.domain.GoalTheme
@@ -59,6 +60,9 @@ data class WizardForm(
     val coverPath: String? = null,
     val originalCoverPath: String? = null,
     val motivation: String = "",
+    val category: GoalCategory = GoalCategory.OTHER,
+    /** «¿Ya tienes algo ahorrado?» (opcional). */
+    val initialText: String = "",
 ) {
     val isEdit: Boolean get() = editingId != -1L
     val steps: List<WizardStep> get() = if (isEdit) {
@@ -81,6 +85,7 @@ data class WizardUi(
     val amountError: FieldError?,
     val cellsError: FieldError?,
     val canContinue: Boolean,
+    val initialCents: Long = 0,
 )
 
 sealed interface WizardEvent {
@@ -131,6 +136,7 @@ class GoalWizardViewModel @Inject constructor(
                         motivation = goal.motivation.orEmpty(),
                         deadlineEpochDay = goal.deadline?.toEpochDay(),
                         template = goal.template,
+                        category = goal.category,
                     )
                 }
             } else if (!current.isEdit && !current.loaded) {
@@ -165,9 +171,7 @@ class GoalWizardViewModel @Inject constructor(
     fun setStyle(style: TableStyle) = update {
         it.copy(
             style = style,
-            autoCells = if (style ==
-                TableStyle.PATTERN
-            ) {
+            autoCells = if (style == TableStyle.PATTERN) {
                 false
             } else {
                 it.autoCells
@@ -179,6 +183,8 @@ class GoalWizardViewModel @Inject constructor(
     fun setDeadline(day: LocalDate?) = update { it.copy(deadlineEpochDay = day?.toEpochDay()) }
     fun setMotivation(value: String) = update { it.copy(motivation = value.take(GoalRepository.MAX_MOTIVATION)) }
     fun setIcon(icon: GoalIcon) = update { it.copy(icon = icon) }
+    fun setCategory(category: GoalCategory) = update { it.copy(category = category) }
+    fun setInitial(value: String) = update { it.copy(initialText = value) }
 
     fun setTheme(theme: GoalTheme) {
         viewModelScope.launch {
@@ -243,7 +249,7 @@ class GoalWizardViewModel @Inject constructor(
             if (form.isEdit) {
                 repository.updateAppearance(
                     form.editingId,
-                    GoalAppearance(name, form.theme, form.resolvedIcon, form.coverPath, form.motivation, form.deadline),
+                    GoalAppearance(name, form.theme, form.resolvedIcon, form.coverPath, form.motivation, form.deadline, form.category),
                 )
                 if (form.originalCoverPath != null && form.originalCoverPath != form.coverPath) covers.delete(form.originalCoverPath)
                 _events.trySend(WizardEvent.Saved(form.editingId))
@@ -254,7 +260,7 @@ class GoalWizardViewModel @Inject constructor(
                 return@launch
             }
             val ui = buildUi(form, prefs.currency, pro)
-            val target = MoneyParser.parse(form.amountText, prefs.currency) ?: return@launch
+            val target = MoneyParser.parse(form.amountText, prefs.currency)?.let { TableGenerator.roundToUnit(it) } ?: return@launch
             if (ui.previewCells.isEmpty()) return@launch
             val theme = if (FreeLimits.canUseTheme(form.theme, pro)) form.theme else GoalTheme.SAGE
             val id = repository.createGoal(
@@ -269,6 +275,8 @@ class GoalWizardViewModel @Inject constructor(
                     coverPath = if (pro) form.coverPath else null,
                     motivation = form.motivation,
                     deadline = form.deadline,
+                    category = form.category,
+                    initialCents = ui.initialCents,
                 ),
             )
             update { it.copy(originalCoverPath = it.coverPath) }
@@ -280,20 +288,25 @@ class GoalWizardViewModel @Inject constructor(
         private const val KEY = "wizard_form"
 
         fun buildUi(form: WizardForm, currency: AppCurrency, pro: Boolean): WizardUi {
-            val target = MoneyParser.parse(form.amountText, currency)
+            // Las casillas van siempre en números enteros: la meta se redondea a unidades.
+            val target = MoneyParser.parse(form.amountText, currency)?.let { TableGenerator.roundToUnit(it) }?.takeIf { it > 0 }
             val amountError = if (!form.isEdit && (target == null || target <= 0)) FieldError.AMOUNT_INVALID else null
             val cells = form.cellsText.toIntOrNull()
             val cellsError = when {
                 form.isEdit || form.autoCells -> null
                 cells == null || cells < TableGenerator.MIN_CELLS || cells > TableGenerator.MAX_CELLS -> FieldError.CELLS_INVALID
-                target != null && target > 0 && cells > target / currency.minimumStepCents -> FieldError.CELLS_TOO_MANY
+                target != null && target > 0 && cells > target / TableGenerator.stepFor(target, currency) -> FieldError.CELLS_TOO_MANY
                 else -> null
             }
             val preview = if (!form.isEdit && amountError == null && cellsError == null && target != null) {
-                if (form.autoCells && form.style == TableStyle.SEQUENTIAL) {
-                    TableGenerator.sequential(target, currency)
-                } else {
-                    TableGenerator.weighted(target, cells!!, form.style, currency)
+                when {
+                    form.template == GoalTemplate.DAYS_365 && cells == TableGenerator.MAX_CELLS -> TableGenerator.daily365(
+                        target,
+                        form.style,
+                        currency,
+                    )
+                    form.autoCells && form.style != TableStyle.PATTERN -> TableGenerator.sequential(target, currency, form.style)
+                    else -> TableGenerator.weighted(target, cells!!, form.style, currency)
                 }
             } else {
                 emptyList()
@@ -303,7 +316,8 @@ class GoalWizardViewModel @Inject constructor(
                 WizardStep.PREVIEW -> form.isEdit || preview.isNotEmpty()
                 else -> true
             }
-            return WizardUi(form, currency, pro, preview, amountError, cellsError, canContinue)
+            val initial = MoneyParser.parse(form.initialText, currency)?.takeIf { form.initialText.isNotBlank() } ?: 0L
+            return WizardUi(form, currency, pro, preview, amountError, cellsError, canContinue, initial)
         }
     }
 }

@@ -28,6 +28,7 @@ data class GoalEntity(
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
     @ColumnInfo(name = "milestones_seen", defaultValue = "0") val milestonesSeen: Int = 0,
+    @ColumnInfo(defaultValue = "other") val category: String = "other",
 )
 
 @Entity(
@@ -99,11 +100,27 @@ data class DepositEntity(
     @ColumnInfo(name = "occurrence_index") val occurrenceIndex: Int?,
 )
 
+@Entity(
+    tableName = "reminders",
+    foreignKeys = [
+        ForeignKey(entity = GoalEntity::class, parentColumns = ["id"], childColumns = ["goal_id"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("goal_id")],
+)
+data class ReminderEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "goal_id") val goalId: Long,
+    @ColumnInfo(name = "days_mask") val daysMask: Int,
+    @ColumnInfo(name = "minute_of_day") val minuteOfDay: Int,
+    val enabled: Boolean,
+)
+
 data class GoalWithRelations(
     @Embedded val goal: GoalEntity,
     @Relation(parentColumn = "id", entityColumn = "goal_id") val cells: List<CellEntity>,
     @Relation(parentColumn = "id", entityColumn = "goal_id") val deposits: List<DepositEntity>,
     @Relation(parentColumn = "id", entityColumn = "goal_id") val schedules: List<ScheduleEntity>,
+    @Relation(parentColumn = "id", entityColumn = "goal_id") val reminders: List<ReminderEntity> = emptyList(),
 )
 
 data class GoalSummaryRow(

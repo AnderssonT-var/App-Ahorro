@@ -12,7 +12,16 @@ enum class ProFeature {
     BACKUP,
     SHARED_GOALS,
     NO_ADS,
+
+    /** Más de un recordatorio por meta. */
+    MORE_REMINDERS,
+
+    /** Colores de acento y letras extra. */
+    APPEARANCE,
 }
+
+/** Recordatorios por meta en la versión gratis. */
+const val FREE_REMINDERS_PER_GOAL = 1
 
 object FreeLimits {
     const val MAX_ACTIVE_GOALS_FREE = 2

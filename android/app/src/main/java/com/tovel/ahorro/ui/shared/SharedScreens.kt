@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -64,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -445,6 +447,8 @@ fun SharedDetailScreen(onBack: () -> Unit, showInviteFirst: Boolean, viewModel: 
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var removing by remember { mutableStateOf<MemberTotal?>(null) }
     val goal = ui.goal
+    val baseColors = LocalAhorroColors.current
+    com.tovel.ahorro.ui.detail.LightStatusBar()
 
     LaunchedEffect(Unit) {
         viewModel.eventFlow.collect { e ->
@@ -468,23 +472,92 @@ fun SharedDetailScreen(onBack: () -> Unit, showInviteFirst: Boolean, viewModel: 
         }
     }
 
-    Scaffold(
-        containerColor = colors.bg,
-        snackbarHost = { SnackbarHost(snackbar) },
-        topBar = {
-            TopAppBar(
-                title = { Text(goal?.name.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                navigationIcon = {
-                    IconButton(onClick = onBack, modifier = Modifier.testTag("shared_back")) {
-                        AppIcon(R.drawable.ic_arrow_back, contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
+    com.tovel.ahorro.ui.theme.ProvideColors(
+        com.tovel.ahorro.ui.theme.lightAhorro(
+            com.tovel.ahorro.ui.theme.AccentColor.entries.firstOrNull { it.main == baseColors.lime }
+                ?: com.tovel.ahorro.ui.theme.AccentColor.LIME,
+        ),
+    ) {
+        val colors = LocalAhorroColors.current
+        Scaffold(
+            containerColor = com.tovel.ahorro.ui.theme.Cream,
+            snackbarHost = { SnackbarHost(snackbar) },
+            floatingActionButtonPosition = androidx.compose.material3.FabPosition.Center,
+            floatingActionButton = {
+                if (goal != null) {
+                    com.tovel.ahorro.ui.components.LimePill(
+                        text =
+                        stringResource(R.string.shared_contribute_pill) +
+                            if (goal.remainingCents >
+                                0
+                            ) {
+                                " · " +
+                                    stringResource(R.string.goal_left_tag, MoneyFormatter.formatCompact(goal.remainingCents, goal.currency))
+                            } else {
+                                ""
+                            },
+                        onClick = { showContribute = true },
+                        modifier = Modifier.padding(horizontal = 16.dp).contentWidth().testTag("shared_contribute_pill"),
+                        leading = {
+                            com.tovel.ahorro.ui.components.PillBubble {
+                                AppIcon(
+                                    R.drawable.ic_add,
+                                    contentDescription = null,
+                                    tint = baseColors.lime,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        },
+                        trailing = {
+                            com.tovel.ahorro.ui.components.PillBubble {
+                                AppIcon(
+                                    R.drawable.ic_arrow_forward,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        },
+                    )
+                }
+            },
+            topBar = {
+                Row(
+                    Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 18.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    com.tovel.ahorro.ui.components.RoundButton(
+                        R.drawable.ic_close,
+                        stringResource(R.string.action_back),
+                        onBack,
+                        Modifier.testTag("shared_back"),
+                        container = Color.White,
+                        tint = Color(0xFF121512),
+                    )
+                    Text(
+                        goal?.name.orEmpty(),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.text,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp),
+                    )
                     if (goal != null) {
                         Box {
-                            IconButton(onClick = { menu = true }, modifier = Modifier.testTag("shared_menu")) {
-                                AppIcon(R.drawable.ic_more_vert, contentDescription = stringResource(R.string.a11y_more_options))
-                            }
+                            com.tovel.ahorro.ui.components.RoundButton(
+                                R.drawable.ic_more_vert,
+                                stringResource(
+                                    R.string.a11y_more_options,
+                                ),
+                                {
+                                    menu =
+                                        true
+                                },
+                                Modifier.testTag("shared_menu"),
+                                container = Color.White,
+                                tint = Color(0xFF121512),
+                            )
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (ui.isModerator) {
                                     DropdownMenuItem(
@@ -518,53 +591,54 @@ fun SharedDetailScreen(onBack: () -> Unit, showInviteFirst: Boolean, viewModel: 
                                 }
                             }
                         }
+                    } else {
+                        Spacer(Modifier.size(46.dp))
                     }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = colors.bg),
-            )
-        },
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
-            when {
-                ui.loading -> Unit
-                goal == null -> EmptyState(
-                    icon = R.drawable.ic_group,
-                    title = stringResource(R.string.shared_gone_title),
-                    body = stringResource(R.string.shared_gone_body),
-                    modifier = Modifier.testTag("shared_gone"),
-                ) {
-                    Button(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_back)) }
                 }
-                else -> LazyColumn(
-                    modifier = Modifier.fillMaxSize().contentWidth().testTag("shared_detail_list"),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    item { SharedHeader(goal) }
-                    if (showInviteFirst) {
-                        item {
-                            InviteCard(goal, context, onCopied = {
-                                scope.launch { snackbar.showSnackbar(resources.getString(R.string.shared_invite_copied)) }
-                            })
+            },
+        ) { padding ->
+            Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
+                when {
+                    ui.loading -> Unit
+                    goal == null -> EmptyState(
+                        icon = R.drawable.ic_group,
+                        title = stringResource(R.string.shared_gone_title),
+                        body = stringResource(R.string.shared_gone_body),
+                        modifier = Modifier.testTag("shared_gone"),
+                    ) {
+                        Button(onClick = onBack, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.action_back)) }
+                    }
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxSize().contentWidth().testTag("shared_detail_list"),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 110.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        item { SharedHeader(goal) }
+                        item { SharedRoute(goal) }
+                        item { MilestoneStepper(goal) }
+                        if (showInviteFirst) {
+                            item {
+                                InviteCard(goal, context, onCopied = {
+                                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.shared_invite_copied)) }
+                                })
+                            }
                         }
-                    }
-                    item { ContributeCard(goal, onQuick = { viewModel.contribute(it, null) }, onOther = { showContribute = true }) }
-                    item {
-                        MembersCard(goal, ui.myUid, ui.isModerator, onRemove = { removing = it })
-                    }
-                    item { HistoryCard(goal, ui.myUid) }
-                    if (!showInviteFirst) {
                         item {
-                            InviteCard(goal, context, onCopied = {
-                                scope.launch { snackbar.showSnackbar(resources.getString(R.string.shared_invite_copied)) }
-                            })
+                            MembersCard(goal, ui.myUid, ui.isModerator, onRemove = { removing = it })
+                        }
+                        item { HistoryCard(goal, ui.myUid) }
+                        if (!showInviteFirst) {
+                            item {
+                                InviteCard(goal, context, onCopied = {
+                                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.shared_invite_copied)) }
+                                })
+                            }
                         }
                     }
                 }
             }
         }
     }
-
     if (showContribute && goal != null) {
         ContributeSheet(goal.currency, onDismiss = { showContribute = false }) { cents, note ->
             showContribute = false
@@ -618,63 +692,162 @@ fun SharedDetailScreen(onBack: () -> Unit, showInviteFirst: Boolean, viewModel: 
     }
 }
 
+/** Encabezado estilo «seguimiento»: titular, monto grande y lo que falta. */
 @Composable
 private fun SharedHeader(goal: SharedGoal) {
-    val palette = GoalPalette.of(goal.theme)
-    Column(
-        Modifier.fillMaxWidth().clip(
-            MaterialTheme.shapes.extraLarge,
-        ).background(palette.gradient()).padding(20.dp).testTag("shared_header"),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.22f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                AppIcon(iconRes(goal.icon), contentDescription = null, tint = Color.White)
-            }
-            Spacer(Modifier.width(12.dp))
-            Row(
-                Modifier.clip(
-                    RoundedCornerShape(10.dp),
-                ).background(Color.Black.copy(alpha = 0.22f)).padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AppIcon(R.drawable.ic_group, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.shared_badge), style = MaterialTheme.typography.labelMedium, color = Color.White)
-            }
-        }
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                "${goal.percent}%",
-                style = MaterialTheme.typography.displaySmall,
-                color = Color.White,
-                modifier = Modifier.testTag("shared_percent"),
-            )
-            Spacer(Modifier.width(10.dp))
-            Text(
+    val colors = LocalAhorroColors.current
+    Column(Modifier.fillMaxWidth().padding(top = 4.dp).testTag("shared_header"), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(
+            stringResource(if (goal.isCompleted) R.string.goal_done_tag else R.string.shared_going),
+            style = MaterialTheme.typography.headlineMedium,
+            color = colors.text,
+        )
+        Text(
+            MoneyFormatter.formatCompact(goal.savedCents, goal.currency),
+            style = MaterialTheme.typography.displayMedium.copy(fontSize = 44.sp),
+            color = colors.text,
+            modifier = Modifier.testTag("shared_saved"),
+        )
+        Text(
+            if (goal.isCompleted) {
                 stringResource(
                     R.string.goal_saved_of,
                     MoneyFormatter.format(goal.savedCents, goal.currency),
                     MoneyFormatter.format(goal.targetCents, goal.currency),
-                ),
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color.White,
-                modifier = Modifier.padding(bottom = 6.dp).testTag("shared_saved"),
-            )
-        }
-        GoalProgressBar(goal.progress, Color.White)
-        Text(
-            if (goal.isCompleted) {
-                stringResource(R.string.goal_completed)
+                )
             } else {
-                stringResource(R.string.shared_remaining, MoneyFormatter.format(goal.remainingCents, goal.currency))
+                stringResource(
+                    R.string.shared_of_left,
+                    MoneyFormatter.format(goal.targetCents, goal.currency),
+                    MoneyFormatter.format(goal.remainingCents, goal.currency),
+                )
             },
             style = MaterialTheme.typography.bodyMedium,
-            color = Color.White,
+            color = colors.muted,
+            modifier = Modifier.testTag("shared_percent"),
         )
+    }
+}
+
+/** Mapa con la ruta dibujada hasta la meta y las burbujas de los integrantes. */
+@Composable
+private fun SharedRoute(goal: SharedGoal) {
+    val lime = LocalAhorroColors.current.lime
+    val reduce = com.tovel.ahorro.ui.theme.LocalReduceMotion.current
+    val draw = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { draw.animateTo(1f, androidx.compose.animation.core.tween(if (reduce) 0 else 1600)) }
+    val pinColors = listOf(Color(0xFF121512), Color(0xFF23752F), Color(0xFFE2804B))
+    val desc = stringResource(R.string.shared_route_a11y, goal.percent)
+    Box(
+        Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFFE9E3D6))
+            .semantics(mergeDescendants = true) { contentDescription = desc },
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val road = Color(0xFFD7CFBF)
+            drawLine(road, Offset(-10f, h * 0.75f), Offset(w * 0.34f, h * 0.45f), 26f)
+            drawLine(road, Offset(w * 0.34f, h * 0.45f), Offset(w * 0.62f, h * 0.6f), 26f)
+            drawLine(road, Offset(w * 0.62f, h * 0.6f), Offset(w + 10f, h * 0.2f), 26f)
+            drawLine(road, Offset(w * 0.17f, -10f), Offset(w * 0.31f, h + 10f), 26f)
+            drawLine(road, Offset(w * 0.7f, -10f), Offset(w * 0.6f, h + 10f), 26f)
+            val path = androidx.compose.ui.graphics.Path().apply {
+                moveTo(w * 0.11f, h * 0.84f)
+                cubicTo(w * 0.25f, h * 0.8f, w * 0.26f, h * 0.6f, w * 0.37f, h * 0.56f)
+                cubicTo(w * 0.5f, h * 0.52f, w * 0.56f, h * 0.7f, w * 0.65f, h * 0.55f)
+                cubicTo(w * 0.75f, h * 0.38f, w * 0.82f, h * 0.3f, w * 0.9f, h * 0.23f)
+            }
+            val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(path, false) }
+            val total = measure.length
+            val dotted = androidx.compose.ui.graphics.Path()
+            measure.getSegment(0f, total * draw.value, dotted, true)
+            drawPath(
+                dotted,
+                Color(0xFF121512),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    4f,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round,
+                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4f, 18f)),
+                ),
+            )
+            val progressPath = androidx.compose.ui.graphics.Path()
+            measure.getSegment(0f, total * goal.progress * draw.value, progressPath, true)
+            drawPath(
+                progressPath,
+                Color(0xFF23752F),
+                style = androidx.compose.ui.graphics.drawscope.Stroke(10f, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+            )
+            drawCircle(Color(0xFF121512), 16f, Offset(w * 0.11f, h * 0.84f))
+            drawCircle(Color.White, 6f, Offset(w * 0.11f, h * 0.84f))
+            drawCircle(lime, 34f, Offset(w * 0.9f, h * 0.23f))
+        }
+        Text(
+            "${goal.percent} %",
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White,
+            modifier = Modifier.padding(
+                12.dp,
+            ).clip(RoundedCornerShape(16.dp)).background(Color(0xFF121512)).padding(horizontal = 12.dp, vertical = 6.dp),
+        )
+        val spots = listOf(0.2f to 0.52f, 0.44f to 0.42f, 0.66f to 0.3f)
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+            goal.members.take(3).forEachIndexed { i, m ->
+                Box(
+                    Modifier.padding(start = maxWidth * spots[i].first, top = maxHeight * spots[i].second).size(36.dp)
+                        .clip(CircleShape).background(Color.White).padding(3.dp).clip(CircleShape).background(pinColors[i]),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        m.name.take(1).uppercase(),
+                        color = Color.White,
+                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Pasos 25 · 50 · 75 · 100 % como el estado de un pedido. */
+@Composable
+private fun MilestoneStepper(goal: SharedGoal) {
+    val colors = LocalAhorroColors.current
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Color.White).padding(vertical = 16.dp, horizontal = 10.dp)) {
+        listOf(25, 50, 75, 100).forEachIndexed { i, m ->
+            val ok = goal.percent >= m
+            val current = !ok && (i == 0 || goal.percent >= listOf(0, 25, 50, 75)[i])
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(
+                    Modifier.size(30.dp).clip(CircleShape).background(
+                        when {
+                            ok -> colors.lime
+                            current -> Color(0xFF121512)
+                            else -> Color(0xFFEDE7DB)
+                        },
+                    ),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppIcon(
+                        if (ok) R.drawable.ic_check else R.drawable.ic_schedule,
+                        contentDescription = null,
+                        tint = when {
+                            ok -> colors.onLime
+                            current -> colors.lime
+                            else -> Color(0xFF9A9C95)
+                        },
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                Spacer(Modifier.size(6.dp))
+                Text("$m %", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold), color = colors.text)
+                Text(
+                    MoneyFormatter.formatShort(goal.targetCents * m / 100, goal.currency),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.muted,
+                )
+            }
+        }
     }
 }
 
@@ -736,30 +909,6 @@ private fun InviteCard(goal: SharedGoal, context: Context, onCopied: () -> Unit)
                     tint = MaterialTheme.colorScheme.primary,
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun ContributeCard(goal: SharedGoal, onQuick: (Long) -> Unit, onOther: () -> Unit) {
-    val palette = GoalPalette.of(goal.theme)
-    val colors = LocalAhorroColors.current
-    AhorroCard(Modifier.testTag("shared_contribute_card")) {
-        SectionLabel(stringResource(R.string.shared_contribute))
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            QUICK_AMOUNTS.forEach { cents ->
-                OutlinedButton(
-                    onClick = { onQuick(cents) },
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("shared_quick_$cents"),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, palette.accent(colors.isDark)),
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                ) { Text("+" + MoneyFormatter.formatCompact(cents, goal.currency), color = palette.accent(colors.isDark), maxLines = 1) }
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-        Button(onClick = onOther, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("shared_contribute_other")) {
-            Text(stringResource(R.string.shared_contribute_other))
         }
     }
 }

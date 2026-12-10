@@ -80,11 +80,11 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.tovel.ahorro.R
+import com.tovel.ahorro.domain.GoalCategory
 import com.tovel.ahorro.domain.GoalIcon
 import com.tovel.ahorro.domain.GoalTemplate
 import com.tovel.ahorro.domain.GoalTheme
 import com.tovel.ahorro.domain.MoneyFormatter
-import com.tovel.ahorro.domain.MoneyParser
 import com.tovel.ahorro.domain.TableStyle
 import com.tovel.ahorro.ui.components.AhorroCard
 import com.tovel.ahorro.ui.components.AppIcon
@@ -298,15 +298,21 @@ private fun TableStep(ui: WizardUi, vm: GoalWizardViewModel) {
                 onClick = { vm.setStyle(style) },
                 shape = SegmentedButtonDefaults.itemShape(index, TableStyle.entries.size),
                 modifier = Modifier.testTag("style_${style.name}"),
-            ) { Text(stringResource(if (style == TableStyle.SEQUENTIAL) R.string.style_sequential else R.string.style_pattern)) }
+            ) { Text(stringResource(styleNameRes(style)), maxLines = 1) }
         }
     }
     Text(
-        stringResource(if (form.style == TableStyle.SEQUENTIAL) R.string.style_sequential_body else R.string.style_pattern_body),
+        stringResource(
+            when (form.style) {
+                TableStyle.SEQUENTIAL -> R.string.style_sequential_body
+                TableStyle.REVERSE -> R.string.style_reverse_body
+                TableStyle.PATTERN -> R.string.style_pattern_body
+            },
+        ),
         style = MaterialTheme.typography.bodySmall,
         color = colors.muted,
     )
-    if (form.style == TableStyle.SEQUENTIAL) {
+    if (form.style != TableStyle.PATTERN && form.template != GoalTemplate.DAYS_365) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable { vm.setAutoCells(!form.autoCells) }.testTag("auto_cells"),
             verticalAlignment = Alignment.CenterVertically,
@@ -342,6 +348,16 @@ private fun TableStep(ui: WizardUi, vm: GoalWizardViewModel) {
             color = colors.muted,
         )
     }
+    CategoryPicker(form.category, vm::setCategory)
+    MoneyField(
+        value = form.initialText,
+        onValueChange = vm::setInitial,
+        currency = ui.currency,
+        label = stringResource(R.string.wizard_initial),
+        imeAction = ImeAction.Next,
+        testTag = "wizard_initial",
+    )
+    Text(stringResource(R.string.wizard_initial_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
     DateField(
         label = stringResource(R.string.wizard_deadline),
         date = form.deadline,
@@ -349,6 +365,44 @@ private fun TableStep(ui: WizardUi, vm: GoalWizardViewModel) {
         allowClear = true,
         testTag = "wizard_deadline",
     )
+}
+
+fun styleNameRes(style: TableStyle) = when (style) {
+    TableStyle.SEQUENTIAL -> R.string.style_sequential
+    TableStyle.REVERSE -> R.string.style_reverse
+    TableStyle.PATTERN -> R.string.style_pattern
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CategoryPicker(selected: GoalCategory, onSelect: (GoalCategory) -> Unit) {
+    val colors = LocalAhorroColors.current
+    SectionLabel(stringResource(R.string.cat_title))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        GoalCategory.entries.forEach { c ->
+            val on = c == selected
+            Box(
+                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp))
+                    .then(
+                        if (on) {
+                            Modifier.background(
+                                colors.lime,
+                            )
+                        } else {
+                            Modifier.border(1.dp, colors.muted.copy(alpha = 0.4f), RoundedCornerShape(20.dp))
+                        },
+                    )
+                    .clickable { onSelect(c) }.padding(horizontal = 14.dp).testTag("category_${c.key}"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(com.tovel.ahorro.ui.home.categoryRes(c)),
+                    color = if (on) colors.onLime else colors.text,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+            }
+        }
+    }
 }
 
 @Composable
@@ -364,6 +418,7 @@ private fun DetailsStep(ui: WizardUi, vm: GoalWizardViewModel) {
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier.fillMaxWidth().testTag("wizard_name"),
     )
+    CategoryPicker(form.category, vm::setCategory)
     DateField(stringResource(R.string.wizard_deadline), form.deadline, vm::setDeadline, allowClear = true, testTag = "wizard_deadline")
     Text(stringResource(R.string.wizard_edit_amount_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
 }
@@ -495,17 +550,17 @@ private fun PreviewStep(ui: WizardUi, defaultName: String) {
             }
         }
         if (!form.isEdit) {
-            val target = MoneyParser.parse(form.amountText, ui.currency) ?: 0
+            val target = ui.previewCells.sum()
             Spacer(Modifier.height(14.dp))
             Text(MoneyFormatter.format(target, ui.currency), style = MaterialTheme.typography.headlineMedium, color = colors.text)
             Text(
                 pluralStringResource(R.plurals.wizard_cells_summary, ui.previewCells.size, ui.previewCells.size) + " · " +
-                    stringResource(if (form.style == TableStyle.SEQUENTIAL) R.string.style_sequential else R.string.style_pattern),
+                    stringResource(styleNameRes(form.style)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted,
             )
             Spacer(Modifier.height(10.dp))
-            GoalProgressBar(0f, palette.accent(colors.isDark))
+            GoalProgressBar(if (target > 0) ui.initialCents.toFloat() / target else 0f, colors.lime)
         }
         form.deadline?.let {
             Spacer(Modifier.height(10.dp))

@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -100,7 +99,7 @@ fun ProgressSection(goal: Goal, currency: AppCurrency) {
             Text(
                 "${goal.percent}%",
                 style = MaterialTheme.typography.displaySmall,
-                color = palette.accent(colors.isDark),
+                color = colors.lime,
                 modifier = Modifier.testTag("goal_percent"),
             )
             Spacer(Modifier.width(8.dp))
@@ -114,7 +113,7 @@ fun ProgressSection(goal: Goal, currency: AppCurrency) {
         Spacer(Modifier.height(10.dp))
         com.tovel.ahorro.ui.components.GoalProgressBar(
             goal.progress,
-            palette.accent(colors.isDark),
+            colors.lime,
             height = 12.dp,
             label = stringResource(R.string.a11y_progress, goal.percent),
         )
@@ -146,16 +145,16 @@ fun ProgressSection(goal: Goal, currency: AppCurrency) {
                 val label = stringResource(R.string.milestone_label, milestone.percent)
                 val state = stringResource(if (reached) R.string.milestone_reached else R.string.milestone_pending)
                 Row(
-                    Modifier.clip(RoundedCornerShape(50)).background(if (reached) palette.deep else colors.surface2)
+                    Modifier.clip(RoundedCornerShape(50)).background(if (reached) colors.lime else colors.surface2)
                         .heightIn(min = 32.dp).padding(horizontal = 12.dp, vertical = 6.dp)
                         .semantics(mergeDescendants = true) { stateDescription = state },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (reached) {
-                        AppIcon(R.drawable.ic_check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        AppIcon(R.drawable.ic_check, contentDescription = null, tint = colors.onLime, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                     }
-                    Text(label, style = MaterialTheme.typography.labelLarge, color = if (reached) Color.White else colors.muted)
+                    Text(label, style = MaterialTheme.typography.labelLarge, color = if (reached) colors.onLime else colors.muted)
                 }
             }
         }
@@ -180,8 +179,18 @@ fun QuickDepositSection(currency: AppCurrency, onQuick: (Long) -> Unit, onManual
         Spacer(Modifier.height(10.dp))
         val large = LocalDensity.current.fontScale >= LARGE_FONT
         val quickButton: @Composable (Int, Long, Modifier) -> Unit = { index, cents, modifier ->
-            FilledTonalButton(onClick = { onQuick(cents) }, modifier = modifier.heightIn(min = 48.dp).testTag("quick_$index")) {
-                Text("+" + MoneyFormatter.formatCompact(cents, currency), textAlign = TextAlign.Center, softWrap = false)
+            OutlinedButton(
+                onClick = { onQuick(cents) },
+                modifier = modifier.heightIn(min = 48.dp).testTag("quick_$index"),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, colors.lime.copy(alpha = 0.6f)),
+            ) {
+                Text(
+                    "+" + MoneyFormatter.formatCompact(cents, currency),
+                    textAlign = TextAlign.Center,
+                    softWrap = false,
+                    color = colors.lime,
+                    fontWeight = FontWeight.ExtraBold,
+                )
             }
         }
         if (large) {
@@ -228,17 +237,17 @@ fun CellsSection(goal: Goal, currency: AppCurrency, onToggle: (Cell) -> Unit) {
         Spacer(Modifier.height(4.dp))
         Text(stringResource(R.string.detail_cells_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
         Spacer(Modifier.height(12.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             visible.forEachIndexed { index, cell ->
                 val amount = MoneyFormatter.format(cell.amountCents, currency)
                 val description = stringResource(R.string.a11y_cell, index + 1, amount)
                 val state = stringResource(if (cell.isChecked) R.string.a11y_checked else R.string.a11y_unchecked)
                 Box(
                     Modifier
-                        .widthIn(min = 56.dp)
-                        .heightIn(min = 48.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (cell.isChecked) palette.deep else colors.surface2)
+                        .widthIn(min = 72.dp)
+                        .heightIn(min = 50.dp)
+                        .clip(RoundedCornerShape(25.dp))
+                        .background(if (cell.isChecked) colors.lime else colors.surface2)
                         .toggleable(value = cell.isChecked, role = Role.Checkbox) {
                             haptics.performHapticFeedback(if (it) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
                             onToggle(cell)
@@ -256,15 +265,15 @@ fun CellsSection(goal: Goal, currency: AppCurrency, onToggle: (Cell) -> Unit) {
                             AppIcon(
                                 R.drawable.ic_check,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = colors.onLime,
                                 modifier = Modifier.size(14.dp),
                             )
                         }
                         Text(
                             MoneyFormatter.formatShort(cell.amountCents, currency),
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (cell.isChecked) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (cell.isChecked) Color.White else colors.text,
+                            fontWeight = FontWeight.Bold,
+                            color = if (cell.isChecked) colors.onLime else colors.text,
                             textAlign = TextAlign.Center,
                         )
                     }
@@ -324,7 +333,7 @@ fun ChartSection(goal: Goal, currency: AppCurrency, today: LocalDate) {
         val end = maxOf(today, points.last().first)
         val span = (end.toEpochDay() - start.toEpochDay()).coerceAtLeast(1)
         val maxY = maxOf(goal.targetCents, points.last().second).coerceAtLeast(1)
-        val line = palette.accent(colors.isDark)
+        val line = colors.lime
         val grid = colors.border
         val targetColor = colors.muted
         Canvas(Modifier.fillMaxWidth().aspectRatio(2.2f).semantics { contentDescription = description }) {
@@ -372,7 +381,7 @@ fun CalendarSection(goal: Goal, streak: StreakInfo, today: LocalDate) {
     val palette = GoalPalette.of(goal.theme)
     var monthIndex by rememberSaveable { mutableLongStateOf(YearMonth.from(today).let { it.year * 12L + it.monthValue - 1 }) }
     val month = YearMonth.of((monthIndex / 12).toInt(), (monthIndex % 12).toInt() + 1)
-    val days = remember(goal.deposits) { goal.deposits.map { it.date }.toSet() }
+    val days = remember(goal.deposits) { goal.savingDays.toSet() }
     val locale = LocalConfiguration.current.locales[0]
     val firstDayOfWeek: DayOfWeek = WeekFields.of(locale).firstDayOfWeek
     val monthTitle = month.format(DateTimeFormatter.ofPattern("LLLL yyyy", locale)).replaceFirstChar { it.titlecase(locale) }
@@ -429,10 +438,10 @@ fun CalendarSection(goal: Goal, streak: StreakInfo, today: LocalDate) {
                             val stateText = stringResource(if (saved) R.string.a11y_day_saved else R.string.a11y_day_not_saved)
                             Box(
                                 Modifier.sizeIn(minWidth = 38.dp, minHeight = 38.dp).clip(CircleShape)
-                                    .background(if (saved) palette.deep else Color.Transparent)
+                                    .background(if (saved) colors.lime else Color.Transparent)
                                     .border(
                                         if (isToday) 2.dp else 0.dp,
-                                        if (isToday) palette.accent(colors.isDark) else Color.Transparent,
+                                        if (isToday) colors.lime else Color.Transparent,
                                         CircleShape,
                                     )
                                     .semantics(mergeDescendants = true) { contentDescription = "$dateText, $stateText" },
@@ -441,7 +450,7 @@ fun CalendarSection(goal: Goal, streak: StreakInfo, today: LocalDate) {
                                 Text(
                                     "$dayNumber",
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = if (saved) Color.White else colors.text,
+                                    color = if (saved) colors.onLime else colors.text,
                                 )
                             }
                         }
@@ -504,7 +513,11 @@ fun PlanningSection(goal: Goal, currency: AppCurrency, pace: PaceStatus, today: 
             )
             is PaceStatus.OnTrack -> {
                 Text(
-                    stringResource(R.string.detail_pace_value, MoneyFormatter.format(pace.weeklyCents, currency)),
+                    // Redondeado hacia arriba a unidades enteras: así se llega a tiempo y sin decimales.
+                    stringResource(
+                        R.string.detail_pace_value,
+                        MoneyFormatter.formatCompact(((pace.weeklyCents + 99) / 100) * 100, currency),
+                    ),
                     style = MaterialTheme.typography.titleLarge,
                     color = colors.text,
                     modifier = Modifier.testTag("pace_value"),
@@ -643,6 +656,8 @@ fun depositTypeRes(t: DepositType) = when (t) {
     DepositType.MANUAL -> R.string.deposit_type_manual
     DepositType.QUICK -> R.string.deposit_type_quick
     DepositType.SCHEDULED -> R.string.deposit_type_scheduled
+    DepositType.WITHDRAWAL -> R.string.deposit_type_withdrawal
+    DepositType.INITIAL -> R.string.deposit_type_initial
 }
 
 private fun depositIcon(t: DepositType) = when (t) {
@@ -650,6 +665,8 @@ private fun depositIcon(t: DepositType) = when (t) {
     DepositType.MANUAL -> R.drawable.ic_edit_note
     DepositType.QUICK -> R.drawable.ic_bolt
     DepositType.SCHEDULED -> R.drawable.ic_event_repeat
+    DepositType.WITHDRAWAL -> R.drawable.ic_remove
+    DepositType.INITIAL -> R.drawable.ic_star
 }
 
 @Composable
@@ -672,7 +689,15 @@ fun DepositsSection(goal: Goal, currency: AppCurrency, onSelect: (Deposit) -> Un
                     .testTag("deposit_${deposit.id}"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                AppIcon(depositIcon(deposit.type), contentDescription = null, tint = colors.accent)
+                val out = deposit.amountCents < 0
+                Box(Modifier.size(40.dp).clip(CircleShape).background(colors.chip), contentAlignment = Alignment.Center) {
+                    AppIcon(
+                        depositIcon(deposit.type),
+                        contentDescription = null,
+                        tint = if (out) colors.danger else colors.lime,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
@@ -687,9 +712,9 @@ fun DepositsSection(goal: Goal, currency: AppCurrency, onSelect: (Deposit) -> Un
                     Text(formatDate(deposit.date), style = MaterialTheme.typography.bodySmall, color = colors.muted)
                 }
                 Text(
-                    "+" + MoneyFormatter.format(deposit.amountCents, currency),
+                    (if (out) "−" else "+") + MoneyFormatter.format(kotlin.math.abs(deposit.amountCents), currency),
                     style = MaterialTheme.typography.titleSmall,
-                    color = colors.text,
+                    color = if (out) colors.danger else colors.lime,
                 )
             }
         }

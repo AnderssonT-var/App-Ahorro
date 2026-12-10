@@ -2,7 +2,8 @@ package com.tovel.ahorro.domain
 
 import kotlin.random.Random
 
-enum class TableStyle { SEQUENTIAL, PATTERN }
+/** SEQUENTIAL = de menor a mayor, REVERSE = de mayor a menor, PATTERN = mezclado. */
+enum class TableStyle { SEQUENTIAL, PATTERN, REVERSE }
 
 enum class GoalTemplate(val defaultCells: Int, val defaultTargetUnits: Long, val defaultStyle: TableStyle) {
     /** Semana n = n unidades: 1 + 2 + … + 52 = 1 378. */
@@ -11,37 +12,52 @@ enum class GoalTemplate(val defaultCells: Int, val defaultTargetUnits: Long, val
     /** Sobre n = n unidades: 1 + 2 + … + 100 = 5 050. */
     ENVELOPES_100(100, 5_050, TableStyle.SEQUENTIAL),
 
-    /** Día n = n centavos: 0,01 + … + 3,65 = 667,95. */
-    DAYS_365(365, 0, TableStyle.SEQUENTIAL),
+    /** Un poquito cada día, de 1 a 5 unidades (73 días de cada monto): suma 1 095. */
+    DAYS_365(365, 1_095, TableStyle.SEQUENTIAL),
 
     /** Meta libre: el usuario elige todo. */
     FREE(20, 1_000, TableStyle.SEQUENTIAL),
     ;
 
     /** Meta sugerida en centavos para esta plantilla y moneda. */
-    fun defaultTargetCents(currency: AppCurrency): Long = when (this) {
-        DAYS_365 -> {
-            // 66 795 centavos en monedas con decimales; en las que no tienen, cada día vale unidades enteras.
-            if (currency.fractionDigits ==
-                0
-            ) {
-                66_795L * 100 * (currency.unitFactor / 100).coerceAtLeast(1)
-            } else {
-                66_795L * currency.unitFactor
-            }
-        }
-        else -> defaultTargetUnits * currency.unitFactor * 100
-    }
+    fun defaultTargetCents(currency: AppCurrency): Long = defaultTargetUnits * currency.unitFactor * 100
 }
 
 /**
- * Genera las casillas de una meta. Todas las tablas cumplen tres reglas:
- * suman EXACTAMENTE la meta, ninguna casilla vale cero y no hay más de
- * [MAX_CELLS] casillas.
+ * Genera las casillas de una meta. Todas las tablas cumplen cuatro reglas:
+ * suman EXACTAMENTE la meta, ninguna casilla vale cero, no hay más de
+ * [MAX_CELLS] casillas y TODAS son números enteros (sin decimales): la meta
+ * se redondea a unidades con [roundToUnit] antes de generar.
  */
 object TableGenerator {
     const val MAX_CELLS = 365
     const val MIN_CELLS = 1
+
+    /** Una unidad de moneda en centavos: el paso mínimo de cualquier casilla. */
+    const val UNIT = 100L
+
+    /** Paso de las casillas: unidades enteras, salvo metas de menos de una unidad (casos raros al recalcular). */
+    fun stepFor(targetCents: Long, currency: AppCurrency): Long =
+        if (targetCents >= UNIT) maxOf(currency.minimumStepCents, UNIT) else currency.minimumStepCents
+
+    /** Redondea un monto a unidades enteras (mitad hacia arriba). */
+    fun roundToUnit(cents: Long): Long = ((cents + UNIT / 2) / UNIT) * UNIT
+
+    /** Ordena la tabla según el estilo: de mayor a menor si es [TableStyle.REVERSE]. */
+    fun ordered(amounts: List<Long>, style: TableStyle): List<Long> =
+        if (style == TableStyle.REVERSE) amounts.sortedDescending() else amounts
+
+    /** Reto de 365 días: pesos 1..5 (73 días cada uno), repartidos en unidades enteras. */
+    fun daily365(targetCents: Long, style: TableStyle, currency: AppCurrency): List<Long> {
+        require(targetCents > 0) { "La meta debe ser mayor que cero" }
+        if (targetCents / UNIT < MAX_CELLS) return weighted(targetCents, MAX_CELLS, style, currency)
+        val weights = IntArray(MAX_CELLS) { it / 73 + 1 }
+        val base = distribute(targetCents, weights, UNIT)
+        return when (style) {
+            TableStyle.PATTERN -> base.shuffled(Random(MAX_CELLS))
+            else -> ordered(base, style)
+        }
+    }
 
     private val NICE_STEPS = longArrayOf(
         1, 5, 10, 25, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000,
@@ -57,10 +73,13 @@ object TableGenerator {
      * casilla. Si eso supera [MAX_CELLS], reparte la meta en 365 casillas
      * proporcionales a 1..365.
      */
+    fun sequential(targetCents: Long, currency: AppCurrency, style: TableStyle = TableStyle.SEQUENTIAL): List<Long> =
+        ordered(sequentialAscending(targetCents, currency), style)
+
     @Suppress("UNUSED_PARAMETER")
-    fun sequential(targetCents: Long, currency: AppCurrency): List<Long> {
+    private fun sequentialAscending(targetCents: Long, currency: AppCurrency): List<Long> {
         require(targetCents > 0) { "La meta debe ser mayor que cero" }
-        val unit = 100L
+        val unit = UNIT
         val amounts = mutableListOf<Long>()
         var sum = 0L
         var next = 1L
@@ -79,17 +98,17 @@ object TableGenerator {
     /** Genera [count] casillas con el estilo indicado que suman exactamente [targetCents]. */
     fun weighted(targetCents: Long, count: Int, style: TableStyle, currency: AppCurrency, seed: Int = count): List<Long> {
         require(targetCents > 0) { "La meta debe ser mayor que cero" }
-        val minStep = currency.minimumStepCents
+        val minStep = stepFor(targetCents, currency)
         val maxCells = (targetCents / minStep).coerceAtMost(MAX_CELLS.toLong()).toInt().coerceAtLeast(1)
         val cells = count.coerceIn(MIN_CELLS, maxCells)
         val weights = weightsFor(style, cells)
         val distributed = distribute(targetCents, weights, minStep)
-        return if (style == TableStyle.PATTERN) distributed.shuffled(Random(seed)) else distributed
+        return if (style == TableStyle.PATTERN) distributed.shuffled(Random(seed)) else ordered(distributed, style)
     }
 
     /** Pesos crecientes 1..n o el patrón variado repetido. */
     fun weightsFor(style: TableStyle, count: Int): IntArray = when (style) {
-        TableStyle.SEQUENTIAL -> IntArray(count) { it + 1 }
+        TableStyle.SEQUENTIAL, TableStyle.REVERSE -> IntArray(count) { it + 1 }
         TableStyle.PATTERN -> IntArray(count) { PATTERN_WEIGHTS[it % PATTERN_WEIGHTS.size] }
     }
 
@@ -149,7 +168,7 @@ object TableGenerator {
 
     /** Punto de entrada usado por el asistente al crear una meta. */
     fun generate(targetCents: Long, count: Int?, style: TableStyle, currency: AppCurrency): List<Long> = when {
-        style == TableStyle.SEQUENTIAL && count == null -> sequential(targetCents, currency)
+        style != TableStyle.PATTERN && count == null -> sequential(targetCents, currency, style)
         else -> weighted(targetCents, count ?: GoalTemplate.FREE.defaultCells, style, currency)
     }
 }

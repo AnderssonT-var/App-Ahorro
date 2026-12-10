@@ -29,11 +29,49 @@ class TableGeneratorTest {
     }
 
     @Test
-    fun days365_isOneCentToThreeSixtyFive() {
+    fun days365_isOneToFiveWholeUnits() {
         val target = GoalTemplate.DAYS_365.defaultTargetCents(usd)
-        assertEquals(66_795L, target)
-        val amounts = TableGenerator.weighted(target, 365, TableStyle.SEQUENTIAL, usd)
-        assertEquals((1..365).map { it.toLong() }, amounts)
+        assertEquals(109_500L, target)
+        val amounts = TableGenerator.daily365(target, TableStyle.SEQUENTIAL, usd)
+        assertEquals((0 until 365).map { (it / 73 + 1) * 100L }, amounts)
+        val reversed = TableGenerator.daily365(target, TableStyle.REVERSE, usd)
+        assertEquals(amounts.reversed(), reversed)
+    }
+
+    @Test
+    fun everyTemplateAndStyle_hasOnlyWholeNumbers() {
+        for (template in GoalTemplate.entries) {
+            for (style in TableStyle.entries) {
+                val target = template.defaultTargetCents(usd)
+                val amounts = TableGenerator.weighted(target, template.defaultCells, style, usd)
+                assertValid(amounts, target)
+                assertTrue("$template $style tiene decimales: $amounts", amounts.all { it % 100 == 0L })
+            }
+        }
+        for (amount in 1L..5_000L step 37) {
+            for (count in listOf(1, 7, 20, 52, 100)) {
+                for (style in TableStyle.entries) {
+                    val t = amount * 100
+                    val a = TableGenerator.weighted(t, count, style, usd)
+                    assertValid(a, t)
+                    assertTrue(a.all { it % 100 == 0L })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun reverse_isHighToLow() {
+        val a = TableGenerator.weighted(137_800, 52, TableStyle.REVERSE, usd)
+        assertEquals((52 downTo 1).map { it * 100L }, a)
+        val s = TableGenerator.sequential(150_000, usd, TableStyle.REVERSE)
+        assertEquals(s.sortedDescending(), s)
+    }
+
+    @Test
+    fun roundToUnit_roundsHalfUp() {
+        assertEquals(100_100L, TableGenerator.roundToUnit(100_050))
+        assertEquals(100_000L, TableGenerator.roundToUnit(100_049))
     }
 
     @Test
@@ -68,7 +106,8 @@ class TableGeneratorTest {
             for (c in counts) {
                 val amounts = TableGenerator.weighted(t, c, TableStyle.PATTERN, usd)
                 assertValid(amounts, t)
-                assertEquals(minOf(c.toLong(), t).toInt(), amounts.size)
+                val capacity = if (t >= 100) t / 100 else t
+                assertEquals(minOf(c.toLong(), capacity).toInt(), amounts.size)
             }
         }
     }

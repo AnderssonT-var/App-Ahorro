@@ -60,8 +60,8 @@ android {
         applicationId = "com.tovel.ahorro"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
         buildConfigField("String", "PRIVACY_URL", "\"https://anderssont-var.github.io/AnderssonT-var.github/privacidad-ahorro.html\"")
@@ -211,6 +211,8 @@ dependencies {
     implementation(libs.firebase.firestore)
     implementation(libs.firebase.auth)
     implementation(libs.kotlinx.coroutines.play.services)
+    // Respaldo en la carpeta privada de la app dentro de Google Drive (permiso drive.appdata).
+    implementation(libs.play.services.auth)
     implementation(libs.play.review.ktx)
     implementation(libs.androidx.profileinstaller)
     implementation(libs.kotlinx.serialization.json)

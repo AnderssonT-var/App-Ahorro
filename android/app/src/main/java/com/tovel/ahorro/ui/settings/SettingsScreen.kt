@@ -8,6 +8,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,12 +54,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.net.toUri
@@ -127,6 +134,10 @@ fun SettingsScreen(
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) viewModel.readImport(context.contentResolver, uri)
     }
+    val googleConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        viewModel.onGoogleConsent(result.data)
+    }
+    var googleMenu by rememberSaveable { mutableStateOf(false) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         viewModel.setReminders(granted)
         if (!granted) scope.launch { snackbar.showSnackbar(resources.getString(R.string.reminders_permission_denied)) }
@@ -141,6 +152,9 @@ fun SettingsScreen(
                 }
                 is SettingsEvent.NeedsPro -> onOpenPro(e.feature.name)
                 is SettingsEvent.ConfirmImport -> pendingImport = e
+                is SettingsEvent.OpenConsent -> googleConsent.launch(
+                    androidx.activity.result.IntentSenderRequest.Builder(e.intent.intentSender).build(),
+                )
             }
         }
     }
@@ -174,6 +188,22 @@ fun SettingsScreen(
                             color = colors.muted,
                             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
                         )
+                        SettingRow(
+                            R.drawable.ic_account_circle,
+                            stringResource(R.string.settings_google),
+                            prefs.googleAccount?.let { email ->
+                                if (prefs.googleBackupAt > 0) {
+                                    stringResource(
+                                        R.string.settings_google_last,
+                                        email,
+                                        android.text.format.DateUtils.getRelativeTimeSpanString(prefs.googleBackupAt).toString(),
+                                    )
+                                } else {
+                                    email
+                                }
+                            } ?: stringResource(R.string.settings_google_off),
+                            "settings_google",
+                        ) { if (prefs.googleAccount == null) viewModel.connectGoogle() else googleMenu = true }
                         SettingRow(
                             R.drawable.ic_cloud_done,
                             stringResource(R.string.settings_keep_auto),
@@ -242,6 +272,13 @@ fun SettingsScreen(
                         ) {
                             picker = Picker.THEME
                         }
+                        AppearanceRow(
+                            accent = prefs.accent,
+                            font = prefs.font,
+                            isPro = state.isPro,
+                            onAccent = viewModel::setAccent,
+                            onFont = viewModel::setFont,
+                        )
                         SettingRow(
                             R.drawable.ic_language,
                             stringResource(R.string.settings_language),
@@ -502,6 +539,35 @@ fun SettingsScreen(
             onDismiss = { pendingImport = null },
         )
     }
+    if (googleMenu) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { googleMenu = false },
+            title = { Text(stringResource(R.string.settings_google)) },
+            text = {
+                Column {
+                    Text(prefs.googleAccount.orEmpty(), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                    Spacer(Modifier.height(8.dp))
+                    Text(stringResource(R.string.settings_google_body), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                    Spacer(Modifier.height(8.dp))
+                    TextButton(onClick = {
+                        googleMenu = false
+                        viewModel.backupGoogle()
+                    }, modifier = Modifier.testTag("google_backup_now")) { Text(stringResource(R.string.settings_google_backup)) }
+                    TextButton(onClick = {
+                        googleMenu = false
+                        viewModel.restoreGoogle()
+                    }, modifier = Modifier.testTag("google_restore")) { Text(stringResource(R.string.settings_google_restore)) }
+                    TextButton(onClick = {
+                        googleMenu = false
+                        viewModel.disconnectGoogle()
+                    }, modifier = Modifier.testTag("google_sign_out")) {
+                        Text(stringResource(R.string.settings_google_out), color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { googleMenu = false }) { Text(stringResource(R.string.action_close)) } },
+        )
+    }
 }
 
 private fun themeModeRes(mode: ThemeMode) = when (mode) {
@@ -636,4 +702,106 @@ private fun <T> ChoiceDialog(
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
     )
+}
+
+/** Colores de acento (círculos) y letras (chips). Los que no son el primero piden Pro. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun AppearanceRow(accent: Int, font: Int, isPro: Boolean, onAccent: (Int) -> Unit, onFont: (Int) -> Unit) {
+    val colors = LocalAhorroColors.current
+    val accentNames =
+        listOf(R.string.accent_lime, R.string.accent_sky, R.string.accent_tangerine, R.string.accent_orchid, R.string.accent_gold)
+    val fontNames = listOf(R.string.font_modern, R.string.font_rounded, R.string.font_editorial)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).testTag("settings_appearance")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.settings_accent),
+                style = MaterialTheme.typography.bodyLarge,
+                color = colors.text,
+                modifier = Modifier.weight(1f),
+            )
+            if (!isPro) Text("Pro", style = MaterialTheme.typography.labelMedium, color = colors.muted)
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            com.tovel.ahorro.ui.theme.AccentColor.entries.forEachIndexed { i, a ->
+                val label = stringResource(accentNames[i])
+                Box(
+                    Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(a.main)
+                        .then(
+                            if (accent ==
+                                i
+                            ) {
+                                Modifier.border(3.dp, colors.text, androidx.compose.foundation.shape.CircleShape)
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .clickable(onClickLabel = label) { onAccent(i) }
+                        .semantics {
+                            contentDescription = label
+                            selected = accent == i
+                        }
+                        .testTag("accent_$i"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (accent ==
+                        i
+                    ) {
+                        AppIcon(
+                            R.drawable.ic_check,
+                            contentDescription = null,
+                            tint = androidx.compose.ui.graphics.Color(0xFF0B0F0D),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    } else if (i > 0 &&
+                        !isPro
+                    ) {
+                        AppIcon(
+                            R.drawable.ic_lock,
+                            contentDescription = null,
+                            tint = androidx.compose.ui.graphics.Color(0x990B0F0D),
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+        Text(stringResource(R.string.settings_font), style = MaterialTheme.typography.bodyLarge, color = colors.text)
+        Spacer(Modifier.height(10.dp))
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            com.tovel.ahorro.ui.theme.AppFont.entries.forEachIndexed { i, f ->
+                val on = font == i
+                Box(
+                    Modifier.heightIn(min = 44.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp))
+                        .then(
+                            if (on) {
+                                Modifier.background(
+                                    colors.lime,
+                                )
+                            } else {
+                                Modifier.border(
+                                    1.dp,
+                                    colors.muted.copy(alpha = 0.4f),
+                                    androidx.compose.foundation.shape.RoundedCornerShape(22.dp),
+                                )
+                            },
+                        )
+                        .clickable { onFont(i) }.padding(horizontal = 16.dp).testTag("font_$i"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(fontNames[i]) + if (i > 0 && !isPro) " · Pro" else "",
+                        fontFamily = f.family,
+                        style = MaterialTheme.typography.labelLarge.copy(fontFamily = f.family),
+                        color = if (on) colors.onLime else colors.text,
+                    )
+                }
+            }
+        }
+    }
 }

@@ -48,6 +48,7 @@ sealed interface SettingsEvent {
     data class Message(val message: Int) : SettingsEvent
     data class NeedsPro(val feature: ProFeature) : SettingsEvent
     data class ConfirmImport(val goals: Int, val payload: BackupResult.Valid) : SettingsEvent
+    data class OpenConsent(val intent: android.app.PendingIntent) : SettingsEvent
 }
 
 @HiltViewModel
@@ -59,6 +60,7 @@ class SettingsViewModel @Inject constructor(
     private val time: TimeProvider,
     ads: AdsController,
     private val shared: SharedGoalsRepository,
+    private val google: com.tovel.ahorro.data.backup.GoogleBackupManager,
 ) : ViewModel() {
     val state: StateFlow<SettingsState> = combine(settings.settings, billing.isPro, ads.privacyOptionsRequired) { s, pro, privacy ->
         SettingsState(s, pro || s.proCached, privacy, shared.isAvailable)
@@ -98,6 +100,68 @@ class SettingsViewModel @Inject constructor(
 
     fun setCurrency(currency: AppCurrency) = viewModelScope.launch { settings.setCurrency(currency) }
     fun setThemeMode(mode: ThemeMode) = viewModelScope.launch { settings.setThemeMode(mode) }
+
+    /** Acento y letra: el primero de cada uno es gratis; los demás son de Pro. */
+    fun setAccent(index: Int) {
+        if (index != 0 && !requirePro(ProFeature.APPEARANCE)) return
+        viewModelScope.launch { settings.setAccent(index) }
+    }
+
+    fun setFont(index: Int) {
+        if (index != 0 && !requirePro(ProFeature.APPEARANCE)) return
+        viewModelScope.launch { settings.setFont(index) }
+    }
+
+    // ---------- Google Drive ----------
+
+    private var afterConsent: (suspend () -> Unit)? = null
+
+    private suspend fun handleGoogle(result: com.tovel.ahorro.data.backup.GoogleResult, retry: suspend () -> Unit) {
+        when (result) {
+            com.tovel.ahorro.data.backup.GoogleResult.Done -> {
+                work.setGoogleBackup(true)
+                _events.send(SettingsEvent.Message(R.string.google_backed_up))
+            }
+            is com.tovel.ahorro.data.backup.GoogleResult.NeedsConsent -> {
+                afterConsent = retry
+                _events.send(SettingsEvent.OpenConsent(result.auth.intent))
+            }
+            com.tovel.ahorro.data.backup.GoogleResult.NothingToRestore -> _events.send(SettingsEvent.Message(R.string.google_nothing))
+            com.tovel.ahorro.data.backup.GoogleResult.Failed -> _events.send(SettingsEvent.Message(R.string.google_failed))
+        }
+    }
+
+    fun connectGoogle() = viewModelScope.launch { handleGoogle(google.connect()) { handleGoogle(google.backupNow()) {} } }
+
+    fun backupGoogle() = viewModelScope.launch { handleGoogle(google.backupNow()) { handleGoogle(google.backupNow()) {} } }
+
+    fun onGoogleConsent(data: android.content.Intent?) = viewModelScope.launch {
+        val result = google.onConsent(data)
+        if (result is com.tovel.ahorro.data.backup.GoogleResult.Done && afterConsent != null) {
+            val next = afterConsent
+            afterConsent = null
+            work.setGoogleBackup(true)
+            next?.invoke()
+            if (next == null) _events.send(SettingsEvent.Message(R.string.google_backed_up))
+        } else {
+            handleGoogle(result) {}
+        }
+    }
+
+    fun restoreGoogle(): kotlinx.coroutines.Job = viewModelScope.launch {
+        val (result, backup) = google.fetchRestore()
+        when {
+            backup is BackupResult.Valid -> _events.send(SettingsEvent.ConfirmImport(backup.goals.size, backup))
+            backup is BackupResult.Invalid -> _events.send(SettingsEvent.Message(R.string.backup_import_invalid))
+            else -> handleGoogle(result) { restoreGoogle() }
+        }
+    }
+
+    fun disconnectGoogle() = viewModelScope.launch {
+        google.disconnect()
+        work.setGoogleBackup(false)
+        _events.send(SettingsEvent.Message(R.string.google_signed_out))
+    }
 
     fun canEnableBiometric(): Boolean = requirePro(ProFeature.BIOMETRIC)
 

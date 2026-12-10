@@ -45,6 +45,15 @@ data class BackupGoal(
     val cells: List<Long>,
     val schedules: List<BackupSchedule> = emptyList(),
     val deposits: List<BackupDeposit> = emptyList(),
+    val category: String = "other",
+    val reminders: List<BackupReminder> = emptyList(),
+)
+
+@Serializable
+data class BackupReminder(
+    @SerialName("days_mask") val daysMask: Int,
+    @SerialName("minute_of_day") val minuteOfDay: Int,
+    val enabled: Boolean = true,
 )
 
 @Serializable
@@ -82,7 +91,9 @@ sealed interface BackupResult {
  */
 object BackupCodec {
     const val APP_ID = "com.tovel.ahorro"
-    const val VERSION = 1
+
+    /** v2 (1.0.1): categoría, recordatorios por meta, retiros (montos negativos) y ahorro inicial. */
+    const val VERSION = 2
     const val MAX_GOALS = 500
     const val MAX_DEPOSITS = 50_000
 
@@ -113,6 +124,8 @@ object BackupCodec {
                     archived = goal.archived,
                     createdAt = goal.createdAt.toString(),
                     milestonesSeen = goal.milestonesSeen,
+                    category = goal.category.key,
+                    reminders = goal.reminders.map { BackupReminder(it.daysMask, it.minuteOfDay, it.enabled) },
                     cells = goal.cells.sortedBy { it.position }.map { it.amountCents },
                     schedules = goal.schedules.map {
                         BackupSchedule(it.amountCents, it.frequency.name, it.startDate.toString(), it.processedCount, it.enabled, it.note)
@@ -171,6 +184,7 @@ object BackupCodec {
             createdAt = created,
             updatedAt = created,
             milestonesSeen = milestonesSeen and 7,
+            category = com.tovel.ahorro.domain.GoalCategory.fromKey(category).key,
         )
         val cellEntities = cells.mapIndexed { i, amount -> CellEntity(goalId = 0, position = i, amountCents = amount) }
         val scheduleEntities = schedules.map {
@@ -187,8 +201,14 @@ object BackupCodec {
         }
         val usedCells = mutableSetOf<Int>()
         val depositEntities = deposits.map {
-            require(it.amountCents in 1..MAX_AMOUNT_CENTS)
             val type = DepositType.valueOf(it.type)
+            if (type ==
+                DepositType.WITHDRAWAL
+            ) {
+                require(-it.amountCents in 1..MAX_AMOUNT_CENTS)
+            } else {
+                require(it.amountCents in 1..MAX_AMOUNT_CENTS)
+            }
             it.cellIndex?.let { index ->
                 require(index in cells.indices && usedCells.add(index))
                 require(type == DepositType.CELL)
@@ -211,6 +231,15 @@ object BackupCodec {
                 scheduleIndex = it.scheduleIndex,
             )
         }
-        return ImportedGoal(goal, cellEntities, scheduleEntities, depositEntities)
+        val reminderEntities = reminders.map {
+            require(it.daysMask and 0x7F != 0 && it.minuteOfDay in 0 until 24 * 60)
+            com.tovel.ahorro.data.db.ReminderEntity(
+                goalId = 0,
+                daysMask = it.daysMask and 0x7F,
+                minuteOfDay = it.minuteOfDay,
+                enabled = it.enabled,
+            )
+        }
+        return ImportedGoal(goal, cellEntities, scheduleEntities, depositEntities, reminderEntities)
     }
 }

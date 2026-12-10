@@ -36,11 +36,15 @@ fun GoalWithRelations.toDomain(): Goal {
         createdAt = Instant.ofEpochMilli(goal.createdAt),
         updatedAt = Instant.ofEpochMilli(goal.updatedAt),
         milestonesSeen = goal.milestonesSeen,
+        category = com.tovel.ahorro.domain.GoalCategory.fromKey(goal.category),
         cells = cells.sortedBy { it.position }.map { it.toDomain(depositByCell[it.id]?.id) },
         deposits = deposits.map { it.toDomain() }.sortedWith(compareByDescending<Deposit> { it.date }.thenByDescending { it.createdAt }),
         schedules = schedules.map { it.toDomain() },
+        reminders = reminders.map { it.toDomain() }.sortedBy { it.minuteOfDay },
     )
 }
+
+fun com.tovel.ahorro.data.db.ReminderEntity.toDomain() = com.tovel.ahorro.domain.GoalReminder(id, goalId, daysMask, minuteOfDay, enabled)
 
 fun CellEntity.toDomain(depositId: Long?) = Cell(id, position, amountCents, depositId)
 
@@ -80,4 +84,5 @@ fun GoalSummaryRow.toDomain() = GoalSummary(
     checkedCells = checkedCells,
     nextCellCents = nextCellCents,
     updatedAt = Instant.ofEpochMilli(goal.updatedAt),
+    category = com.tovel.ahorro.domain.GoalCategory.fromKey(goal.category),
 )

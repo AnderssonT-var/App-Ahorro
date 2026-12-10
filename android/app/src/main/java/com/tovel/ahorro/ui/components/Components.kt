@@ -114,7 +114,7 @@ fun GoalBadge(icon: GoalIcon, theme: GoalTheme, modifier: Modifier = Modifier, s
     }
 }
 
-/** Tarjeta base: superficie con borde fino y esquinas de 20 dp. */
+/** Tarjeta base: superficie con esquinas de 24 dp. */
 @Composable
 fun AhorroCard(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(18.dp), content: @Composable ColumnScope.() -> Unit) {
     val colors = LocalAhorroColors.current
@@ -122,7 +122,8 @@ fun AhorroCard(modifier: Modifier = Modifier, padding: PaddingValues = PaddingVa
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = colors.surface,
-        border = BorderStroke(1.dp, colors.border),
+        // En oscuro las tarjetas no llevan borde (como el prototipo); en claro, uno muy fino.
+        border = if (colors.isDark) null else BorderStroke(1.dp, colors.border),
     ) {
         Column(Modifier.padding(padding), content = content)
     }
@@ -132,8 +133,8 @@ fun AhorroCard(modifier: Modifier = Modifier, padding: PaddingValues = PaddingVa
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
         text = text.uppercase(),
-        style = SectionLabelStyle,
-        color = LocalAhorroColors.current.muted,
+        style = SectionLabelStyle.copy(fontFamily = MaterialTheme.typography.labelSmall.fontFamily),
+        color = LocalAhorroColors.current.accent,
         modifier = modifier.semantics { heading() },
     )
 }

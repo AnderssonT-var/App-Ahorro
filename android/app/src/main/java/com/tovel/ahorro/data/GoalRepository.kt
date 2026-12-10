@@ -8,13 +8,16 @@ import com.tovel.ahorro.data.db.AhorroDatabase
 import com.tovel.ahorro.data.db.CellEntity
 import com.tovel.ahorro.data.db.DepositEntity
 import com.tovel.ahorro.data.db.GoalEntity
+import com.tovel.ahorro.data.db.ReminderEntity
 import com.tovel.ahorro.data.db.ScheduleEntity
 import com.tovel.ahorro.domain.AppCurrency
 import com.tovel.ahorro.domain.Deposit
 import com.tovel.ahorro.domain.DepositType
 import com.tovel.ahorro.domain.Frequency
 import com.tovel.ahorro.domain.Goal
+import com.tovel.ahorro.domain.GoalCategory
 import com.tovel.ahorro.domain.GoalIcon
+import com.tovel.ahorro.domain.GoalReminder
 import com.tovel.ahorro.domain.GoalSummary
 import com.tovel.ahorro.domain.GoalTemplate
 import com.tovel.ahorro.domain.GoalTheme
@@ -42,7 +45,16 @@ data class GoalDraft(
     val coverPath: String?,
     val motivation: String?,
     val deadline: LocalDate?,
+    val category: GoalCategory = GoalCategory.OTHER,
+    /** Lo que la persona ya tenía ahorrado al crear la meta (0 = nada). */
+    val initialCents: Long = 0,
 )
+
+/** Resultado de un retiro de dinero. */
+sealed interface WithdrawResult {
+    data class Ok(val depositId: Long) : WithdrawResult
+    data class TooMuch(val availableCents: Long) : WithdrawResult
+}
 
 data class GoalAppearance(
     val name: String,
@@ -51,6 +63,7 @@ data class GoalAppearance(
     val coverPath: String?,
     val motivation: String?,
     val deadline: LocalDate?,
+    val category: GoalCategory? = null,
 )
 
 sealed interface ToggleResult {
@@ -70,6 +83,10 @@ class GoalRepository @Inject constructor(
     private val cells = db.cellDao()
     private val deposits = db.depositDao()
     private val schedules = db.scheduleDao()
+    private val reminders = db.reminderDao()
+
+    /** Todas las metas con sus depósitos (para Logros). */
+    val allGoalsFlow: Flow<List<Goal>> = goals.observeAll().map { rows -> rows.map { it.toDomain() } }
 
     val summaries: Flow<List<GoalSummary>> = goals.observeSummaries().map { rows -> rows.map { it.toDomain() } }
     val activeGoalCount: Flow<Int> = goals.observeActiveCount().distinctUntilChanged()
@@ -100,9 +117,13 @@ class GoalRepository @Inject constructor(
                     archived = false,
                     createdAt = now,
                     updatedAt = now,
+                    category = draft.category.key,
                 ),
             )
             cells.insertAll(draft.cellAmounts.mapIndexed { i, amount -> CellEntity(goalId = goalId, position = i, amountCents = amount) })
+            if (draft.initialCents in 1..MAX_AMOUNT_CENTS) {
+                deposits.insert(newDeposit(goalId, draft.initialCents, DepositType.INITIAL, time.today(), null))
+            }
             goalId
         }
         widget.requestUpdate()
@@ -120,6 +141,7 @@ class GoalRepository @Inject constructor(
                 coverPath = appearance.coverPath,
                 motivation = appearance.motivation?.trim()?.take(MAX_MOTIVATION)?.ifBlank { null },
                 deadlineEpochDay = appearance.deadline?.toEpochDay(),
+                category = appearance.category?.key ?: current.category,
                 updatedAt = time.now().toEpochMilli(),
             ),
         )
@@ -170,11 +192,61 @@ class GoalRepository @Inject constructor(
         return id
     }
 
+    /**
+     * Retira dinero de una meta: se guarda como depósito negativo. Nunca deja el ahorro
+     * por debajo de cero; las casillas marcadas no se tocan.
+     */
+    suspend fun withdraw(goalId: Long, amountCents: Long, date: LocalDate, note: String?): WithdrawResult {
+        require(amountCents in 1..MAX_AMOUNT_CENTS)
+        val result = db.withTransaction {
+            val available = deposits.savedFor(goalId)
+            if (amountCents > available) return@withTransaction WithdrawResult.TooMuch(available.coerceAtLeast(0))
+            val id = deposits.insert(
+                newDeposit(
+                    goalId,
+                    -amountCents,
+                    DepositType.WITHDRAWAL,
+                    date,
+                    note?.trim()?.take(MAX_NOTE)?.ifBlank {
+                        null
+                    },
+                ),
+            )
+            touch(goalId)
+            WithdrawResult.Ok(id)
+        }
+        widget.requestUpdate()
+        return result
+    }
+
+    // ---------- Recordatorios por meta ----------
+
+    suspend fun reminderCount(goalId: Long): Int = reminders.countFor(goalId)
+
+    suspend fun addReminder(goalId: Long, daysMask: Int, minuteOfDay: Int): Long {
+        require(daysMask and 0x7F != 0 && minuteOfDay in 0 until 24 * 60)
+        return reminders.insert(ReminderEntity(goalId = goalId, daysMask = daysMask and 0x7F, minuteOfDay = minuteOfDay, enabled = true))
+    }
+
+    suspend fun setReminderEnabled(reminderId: Long, enabled: Boolean) = reminders.setEnabled(reminderId, enabled)
+
+    suspend fun deleteReminder(reminderId: Long) = reminders.delete(reminderId)
+
+    /** Recordatorios activos de metas no archivadas, con el nombre de su meta. */
+    suspend fun activeReminders(): List<Pair<GoalReminder, String>> {
+        val names = goals.getAll().associate { it.goal.id to it.goal.name }
+        return reminders.activeEnabled().mapNotNull { r -> names[r.goalId]?.let { r.toDomain() to it } }
+    }
+
     suspend fun updateDeposit(depositId: Long, amountCents: Long, date: LocalDate, note: String?) {
         require(amountCents in 1..MAX_AMOUNT_CENTS)
         val current = deposits.get(depositId) ?: return
-        // Las casillas conservan su monto: solo se edita fecha y nota.
-        val amount = if (current.type == DepositType.CELL) current.amountCents else amountCents
+        // Las casillas conservan su monto: solo se edita fecha y nota. Los retiros siguen siendo negativos.
+        val amount = when (current.type) {
+            DepositType.CELL -> current.amountCents
+            DepositType.WITHDRAWAL -> -amountCents
+            else -> amountCents
+        }
         db.withTransaction {
             deposits.update(
                 current.copy(
@@ -388,6 +460,7 @@ class GoalRepository @Inject constructor(
                 val goalId = goals.insert(g.goal.copy(id = 0, coverPath = null))
                 val cellIds = cells.insertAll(g.cells.mapIndexed { i, c -> c.copy(id = 0, goalId = goalId, position = i) })
                 val scheduleIds = g.schedules.map { schedules.insert(it.copy(id = 0, goalId = goalId)) }
+                g.reminders.forEach { reminders.insert(it.copy(id = 0, goalId = goalId)) }
                 for (d in g.deposits) {
                     deposits.insert(
                         d.deposit.copy(
@@ -432,6 +505,7 @@ data class ImportedGoal(
     val cells: List<CellEntity>,
     val schedules: List<ScheduleEntity>,
     val deposits: List<ImportedDeposit>,
+    val reminders: List<ReminderEntity> = emptyList(),
 )
 
 data class ImportedDeposit(val deposit: DepositEntity, val cellIndex: Int?, val scheduleIndex: Int?)

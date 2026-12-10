@@ -16,14 +16,23 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tovel.ahorro.R
 import com.tovel.ahorro.data.settings.ThemeMode
 import com.tovel.ahorro.domain.GoalTheme
 
-/** Paleta de la app de iPhone (ajustada para contraste AA en Android). */
+/**
+ * Diseño 1.0.1 (estilo editorial oscuro + lima, como el prototipo v2).
+ * [lime] es el color de acento elegido (botones, contador, casillas marcadas); [onLime] el texto sobre él.
+ * [accent] es la versión legible del acento como texto: el mismo lima en oscuro, un tono profundo en claro.
+ */
 @Immutable
 data class AhorroColors(
     val bg: Color,
@@ -36,33 +45,71 @@ data class AhorroColors(
     val accentStrong: Color,
     val danger: Color,
     val isDark: Boolean,
+    val lime: Color = Color(0xFF8BE05F),
+    val onLime: Color = Color(0xFF0B0F0D),
+    val chip: Color = Color(0xFF1B2A1E),
 )
 
-val LightAhorro = AhorroColors(
-    bg = Color(0xFFF5F6F8),
+/** Colores de acento: Lima es gratis; los demás son de Ahorro Pro. [deep] es el tono para texto sobre fondo claro. */
+enum class AccentColor(val main: Color, val deep: Color) {
+    LIME(Color(0xFF8BE05F), Color(0xFF23752F)),
+    SKY(Color(0xFF5EC8F2), Color(0xFF1F5E86)),
+    TANGERINE(Color(0xFFFF9F5A), Color(0xFFA3471F)),
+    ORCHID(Color(0xFFE68BD0), Color(0xFF843463)),
+    GOLD(Color(0xFFF5C84B), Color(0xFF875F12)),
+    ;
+
+    companion object {
+        fun of(index: Int): AccentColor = entries.getOrElse(index) { LIME }
+    }
+}
+
+fun lightAhorro(accent: AccentColor = AccentColor.LIME) = AhorroColors(
+    bg = Color(0xFFF3EEE5),
     surface = Color(0xFFFFFFFF),
-    surface2 = Color(0xFFECEFF2),
-    border = Color(0x14000000),
-    text = Color(0xFF1B1C1D),
-    muted = Color(0xFF63666A),
-    accent = Color(0xFF5E7056),
-    accentStrong = Color(0xFF4D6246),
+    surface2 = Color(0xFFE8E1D5),
+    border = Color(0x12000000),
+    text = Color(0xFF121512),
+    muted = Color(0xFF5A5F59),
+    accent = accent.deep,
+    accentStrong = accent.deep,
     danger = Color(0xFFB0473F),
     isDark = false,
+    lime = accent.main,
+    chip = Color(0xFFE2EDD8),
 )
 
-val DarkAhorro = AhorroColors(
-    bg = Color(0xFF131313),
-    surface = Color(0xFF1B1B1A),
-    surface2 = Color(0xFF232322),
-    border = Color(0x17FFFFFF),
-    text = Color(0xFFEDEDEA),
-    muted = Color(0xFFA3A29A),
-    accent = Color(0xFF9CA890),
-    accentStrong = Color(0xFFB7C2AC),
-    danger = Color(0xFFD08A80),
+fun darkAhorro(accent: AccentColor = AccentColor.LIME) = AhorroColors(
+    bg = Color(0xFF0B0F0D),
+    surface = Color(0xFF141A17),
+    surface2 = Color(0xFF1D2520),
+    border = Color(0x12FFFFFF),
+    text = Color(0xFFF1F5EF),
+    muted = Color(0xFF9CA79E),
+    accent = accent.main,
+    accentStrong = accent.main,
+    danger = Color(0xFFF2958A),
     isDark = true,
+    lime = accent.main,
+    chip = Color(0xFF1B2A1E),
 )
+
+/** La hoja oscura del detalle: siempre tinta, en modo claro u oscuro. */
+fun inkAhorro(base: AhorroColors) = darkAhorro().copy(
+    bg = Color(0xFF0F1411),
+    surface = Color(0xFF18201B),
+    surface2 = Color(0xFF212B24),
+    accent = base.lime,
+    accentStrong = base.lime,
+    lime = base.lime,
+)
+
+/** Fondo crema de la cabecera del detalle y de la meta compartida. */
+val Cream = Color(0xFFF3EEE5)
+val Ink = Color(0xFF0F1411)
+
+val LightAhorro = lightAhorro()
+val DarkAhorro = darkAhorro()
 
 /**
  * Colores de cada tema de meta. [tint] para barras y textos en modo claro (≥ 4,5:1 sobre blanco y
@@ -90,11 +137,11 @@ val LocalAhorroColors = staticCompositionLocalOf { LightAhorro }
 /** true si el usuario pidió quitar o reducir animaciones en el sistema. */
 val LocalReduceMotion = staticCompositionLocalOf { false }
 
-private fun scheme(c: AhorroColors): ColorScheme {
+internal fun scheme(c: AhorroColors): ColorScheme {
     val base = if (c.isDark) darkColorScheme() else lightColorScheme()
     return base.copy(
-        primary = c.accentStrong.takeIf { !c.isDark } ?: c.accent,
-        onPrimary = if (c.isDark) Color(0xFF14180F) else Color.White,
+        primary = if (c.isDark) c.lime else c.text,
+        onPrimary = if (c.isDark) c.onLime else Color.White,
         primaryContainer = c.surface2,
         onPrimaryContainer = c.text,
         secondary = c.accent,
@@ -122,37 +169,75 @@ private fun scheme(c: AhorroColors): ColorScheme {
     )
 }
 
-private val AppTypography = Typography().let { t ->
-    t.copy(
-        displaySmall = t.displaySmall.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
-        headlineLarge = t.headlineLarge.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.5).sp),
-        headlineMedium = t.headlineMedium.copy(fontWeight = FontWeight.SemiBold),
-        headlineSmall = t.headlineSmall.copy(fontWeight = FontWeight.SemiBold),
-        titleLarge = t.titleLarge.copy(fontWeight = FontWeight.SemiBold),
-        titleMedium = t.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-        labelSmall = t.labelSmall.copy(letterSpacing = 1.1.sp, fontWeight = FontWeight.Medium),
+/** Letras: Moderna (Plus Jakarta Sans, gratis), Redondeada (Nunito) y Editorial (Fraunces), todas con licencia OFL. */
+enum class AppFont(val res: Int) {
+    MODERN(R.font.plus_jakarta_sans),
+    ROUNDED(R.font.nunito),
+    EDITORIAL(R.font.fraunces),
+    ;
+
+    @OptIn(ExperimentalTextApi::class)
+    val family: FontFamily by lazy {
+        FontFamily(
+            listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold, FontWeight.ExtraBold).map { w ->
+                Font(res, weight = w, variationSettings = FontVariation.Settings(FontVariation.weight(w.weight)))
+            },
+        )
+    }
+
+    companion object {
+        fun of(index: Int): AppFont = entries.getOrElse(index) { MODERN }
+    }
+}
+
+/** Fuente activa (para dibujos que no usan MaterialTheme.typography). */
+val LocalAppFont = staticCompositionLocalOf { AppFont.MODERN }
+
+private fun typographyFor(font: AppFont): Typography {
+    val f = font.family
+    val t = Typography()
+    fun TextStyle.j(weight: FontWeight, spacing: Float = 0f) = copy(fontFamily = f, fontWeight = weight, letterSpacing = spacing.sp)
+    return t.copy(
+        displayLarge = t.displayLarge.j(FontWeight.ExtraBold, -2f),
+        displayMedium = t.displayMedium.j(FontWeight.ExtraBold, -1.6f),
+        displaySmall = t.displaySmall.j(FontWeight.ExtraBold, -1.2f),
+        headlineLarge = t.headlineLarge.j(FontWeight.ExtraBold, -1f),
+        headlineMedium = t.headlineMedium.j(FontWeight.ExtraBold, -0.8f),
+        headlineSmall = t.headlineSmall.j(FontWeight.ExtraBold, -0.6f),
+        titleLarge = t.titleLarge.j(FontWeight.ExtraBold, -0.4f),
+        titleMedium = t.titleMedium.j(FontWeight.Bold, -0.2f),
+        titleSmall = t.titleSmall.j(FontWeight.Bold),
+        bodyLarge = t.bodyLarge.j(FontWeight.Normal),
+        bodyMedium = t.bodyMedium.j(FontWeight.Normal),
+        bodySmall = t.bodySmall.j(FontWeight.Normal),
+        labelLarge = t.labelLarge.j(FontWeight.Bold),
+        labelMedium = t.labelMedium.j(FontWeight.SemiBold),
+        labelSmall = t.labelSmall.j(FontWeight.ExtraBold, 1.2f),
     )
 }
 
-/** Texto en mayúsculas pequeñas usado como título de sección (como en iPhone). */
-val SectionLabelStyle = TextStyle(fontSize = 12.sp, letterSpacing = 1.1.sp, fontWeight = FontWeight.Medium)
+/** Texto en mayúsculas pequeñas usado como título de sección. */
+val SectionLabelStyle = TextStyle(fontSize = 11.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.ExtraBold)
 
 private val AppShapes = Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
-    small = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(16.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(10.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
+    medium = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+    large = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(30.dp),
 )
 
 @Composable
-fun AhorroTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> Unit) {
+fun AhorroTheme(mode: ThemeMode = ThemeMode.DARK, accent: Int = 0, font: Int = 0, content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
     }
-    val colors = if (dark) DarkAhorro else LightAhorro
+    val accentColor = AccentColor.of(accent)
+    val appFont = AppFont.of(font)
+    val colors = remember(dark, accentColor) { if (dark) darkAhorro(accentColor) else lightAhorro(accentColor) }
+    val typography = remember(appFont) { typographyFor(appFont) }
     val context = LocalContext.current
     val reduceMotion = remember(context) {
         val resolver = context.contentResolver
@@ -160,8 +245,16 @@ fun AhorroTheme(mode: ThemeMode = ThemeMode.SYSTEM, content: @Composable () -> U
         val transition = Settings.Global.getFloat(resolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f)
         animator == 0f || transition == 0f
     }
-    CompositionLocalProvider(LocalAhorroColors provides colors, LocalReduceMotion provides reduceMotion) {
-        MaterialTheme(colorScheme = scheme(colors), typography = AppTypography, shapes = AppShapes, content = content)
+    CompositionLocalProvider(LocalAhorroColors provides colors, LocalReduceMotion provides reduceMotion, LocalAppFont provides appFont) {
+        MaterialTheme(colorScheme = scheme(colors), typography = typography, shapes = AppShapes, content = content)
+    }
+}
+
+/** Cambia la paleta para una zona (la hoja oscura del detalle o la cabecera crema), con su propio MaterialTheme. */
+@Composable
+fun ProvideColors(colors: AhorroColors, content: @Composable () -> Unit) {
+    CompositionLocalProvider(LocalAhorroColors provides colors) {
+        MaterialTheme(colorScheme = scheme(colors), typography = MaterialTheme.typography, shapes = MaterialTheme.shapes, content = content)
     }
 }
 

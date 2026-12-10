@@ -24,6 +24,9 @@ data class AppState(
     val themeMode: ThemeMode,
     val isPro: Boolean,
     val biometricEnabled: Boolean,
+    /** Color de acento y letra (los de Pro solo valen con Pro). */
+    val accent: Int = 0,
+    val font: Int = 0,
 )
 
 @HiltViewModel
@@ -36,7 +39,15 @@ class MainViewModel @Inject constructor(
 ) : ViewModel() {
 
     val state: StateFlow<AppState?> = combine(settings.settings, billing.isPro) { s, pro ->
-        AppState(s.onboardingDone, s.themeMode, pro || s.proCached, s.biometricEnabled)
+        val isPro = pro || s.proCached
+        AppState(
+            s.onboardingDone,
+            s.themeMode,
+            isPro,
+            s.biometricEnabled,
+            accent = if (isPro) s.accent else 0,
+            font = if (isPro) s.font else 0,
+        )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     private val _pendingShared = MutableStateFlow<String?>(null)
@@ -50,6 +61,19 @@ class MainViewModel @Inject constructor(
 
     fun consumePendingShared() {
         _pendingShared.value = null
+    }
+
+    private val _pendingGoal = MutableStateFlow<Long?>(null)
+
+    /** Meta a abrir desde un recordatorio. */
+    val pendingGoal: StateFlow<Long?> = _pendingGoal.asStateFlow()
+
+    fun openGoalFromNotification(goalId: Long) {
+        if (goalId > 0) _pendingGoal.value = goalId
+    }
+
+    fun consumePendingGoal() {
+        _pendingGoal.value = null
     }
 
     private val _locked = MutableStateFlow(true)
@@ -66,6 +90,8 @@ class MainViewModel @Inject constructor(
             if (pro) repository.processSchedules()
             work.scheduleScheduledDeposits()
             work.setReminderEnabled(settings.current().remindersEnabled)
+            work.rescheduleGoalReminders()
+            work.setGoogleBackup(settings.current().googleAccount != null)
         }
         // Si Pro se pierde (reembolso), el bloqueo deja de exigirse.
         viewModelScope.launch {

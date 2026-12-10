@@ -56,6 +56,29 @@ class MigrationTest {
     }
 
     @Test
+    fun migrate2To3_addsCategoryAndRemindersTable() {
+        helper.createDatabase(dbName, 2).apply {
+            execSQL(
+                """INSERT INTO goals (id, name, target_cents, style, template, theme, icon, cover_path, motivation,
+                   deadline_epoch_day, archived, created_at, updated_at, milestones_seen)
+                   VALUES (1, 'Viaje', 137800, 'SEQUENTIAL', 'WEEKS_52', 'sage', 'flight', NULL, NULL, NULL, 0, 1, 1, 0)""",
+            )
+            close()
+        }
+        val db = helper.runMigrationsAndValidate(dbName, 3, true, com.tovel.ahorro.data.db.MIGRATION_2_3)
+        db.query("SELECT category FROM goals WHERE id = 1").use {
+            it.moveToFirst()
+            assertEquals("other", it.getString(0))
+        }
+        db.execSQL("INSERT INTO reminders (goal_id, days_mask, minute_of_day, enabled) VALUES (1, 21, 1200, 1)")
+        db.query("SELECT COUNT(*) FROM reminders").use {
+            it.moveToFirst()
+            assertEquals(1, it.getInt(0))
+        }
+        db.close()
+    }
+
+    @Test
     fun migratedDatabase_opensWithRoom_andMapsToDomain() {
         helper.createDatabase(dbName, 1).apply {
             execSQL(

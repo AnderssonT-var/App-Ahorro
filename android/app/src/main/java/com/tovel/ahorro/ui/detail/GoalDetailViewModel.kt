@@ -65,6 +65,7 @@ class GoalDetailViewModel @Inject constructor(
     private val settings: SettingsStore,
     private val billing: BillingRepository,
     private val time: TimeProvider,
+    private val work: com.tovel.ahorro.work.WorkScheduler,
 ) : ViewModel() {
     val goalId: Long = savedState.toRoute<DetailRoute>().goalId
 
@@ -81,7 +82,7 @@ class GoalDetailViewModel @Inject constructor(
             currency = prefs.currency,
             isPro = pro || prefs.proCached,
             today = today,
-            streak = Streak.compute(goal?.deposits?.map { it.date }.orEmpty(), today),
+            streak = Streak.compute(goal?.savingDays.orEmpty(), today),
             pace = Planning.weeklyPace(goal?.remainingCents ?: 0, today, goal?.deadline),
             activeGoals = active,
         )
@@ -128,6 +129,55 @@ class GoalDetailViewModel @Inject constructor(
                 )
                 ToggleResult.NotFound -> Unit
             }
+        }
+    }
+
+    /** Marca la siguiente casilla pendiente (botón flotante «Marcar siguiente»). */
+    fun markNext() {
+        state.value.goal?.nextCell?.let { toggleCell(it) }
+    }
+
+    fun withdraw(amountCents: Long, note: String, date: LocalDate) {
+        viewModelScope.launch {
+            when (val r = repository.withdraw(goalId, amountCents, date, note)) {
+                is com.tovel.ahorro.data.WithdrawResult.Ok ->
+                    _events.trySend(DetailEvent.Undoable(R.string.snack_withdrawn) { repository.deleteDeposit(r.depositId) })
+                is com.tovel.ahorro.data.WithdrawResult.TooMuch -> _events.trySend(DetailEvent.Message(R.string.withdraw_too_much))
+            }
+        }
+    }
+
+    // ---------- Recordatorios ----------
+
+    fun canAddReminder(): Boolean {
+        val count = state.value.goal?.reminders?.size ?: 0
+        if (count >= com.tovel.ahorro.domain.FREE_REMINDERS_PER_GOAL && !isPro) {
+            _events.trySend(DetailEvent.NeedsPro(ProFeature.MORE_REMINDERS))
+            return false
+        }
+        return true
+    }
+
+    fun addReminder(daysMask: Int, minuteOfDay: Int) {
+        viewModelScope.launch {
+            repository.addReminder(goalId, daysMask, minuteOfDay)
+            work.rescheduleGoalReminders()
+            _events.trySend(DetailEvent.Message(R.string.snack_reminder_added))
+        }
+    }
+
+    fun setReminderEnabled(id: Long, enabled: Boolean) {
+        viewModelScope.launch {
+            repository.setReminderEnabled(id, enabled)
+            work.rescheduleGoalReminders()
+        }
+    }
+
+    fun deleteReminder(id: Long) {
+        viewModelScope.launch {
+            repository.deleteReminder(id)
+            work.rescheduleGoalReminders()
+            _events.trySend(DetailEvent.Message(R.string.snack_reminder_deleted))
         }
     }
 

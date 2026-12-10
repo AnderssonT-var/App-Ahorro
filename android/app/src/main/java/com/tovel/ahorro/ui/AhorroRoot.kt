@@ -11,7 +11,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -19,10 +22,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.tovel.ahorro.ui.about.AboutScreen
+import com.tovel.ahorro.ui.badges.BadgesScreen
 import com.tovel.ahorro.ui.detail.GoalDetailScreen
 import com.tovel.ahorro.ui.home.HomeScreen
 import com.tovel.ahorro.ui.lock.LockScreen
 import com.tovel.ahorro.ui.navigation.AboutRoute
+import com.tovel.ahorro.ui.navigation.BadgesRoute
 import com.tovel.ahorro.ui.navigation.DetailRoute
 import com.tovel.ahorro.ui.navigation.HomeRoute
 import com.tovel.ahorro.ui.navigation.OnboardingRoute
@@ -36,6 +41,7 @@ import com.tovel.ahorro.ui.pro.ProScreen
 import com.tovel.ahorro.ui.settings.SettingsScreen
 import com.tovel.ahorro.ui.shared.SharedCreateScreen
 import com.tovel.ahorro.ui.shared.SharedDetailScreen
+import com.tovel.ahorro.ui.splash.IntroAnimation
 import com.tovel.ahorro.ui.theme.AhorroTheme
 import com.tovel.ahorro.ui.theme.LocalReduceMotion
 import com.tovel.ahorro.ui.theme.Motion
@@ -44,13 +50,21 @@ import com.tovel.ahorro.ui.wizard.GoalWizardScreen
 @Composable
 fun AhorroRoot(state: AppState, viewModel: MainViewModel) {
     val locked by viewModel.locked.collectAsStateWithLifecycle()
-    AhorroTheme(mode = state.themeMode) {
+    AhorroTheme(mode = state.themeMode, accent = state.accent, font = state.font) {
         val navController = rememberNavController()
         // El destino inicial se fija una sola vez: si cambiara al terminar la bienvenida,
         // el NavHost reiniciaría la pila y se perdería la pantalla recién abierta.
         val startDestination: Any = remember { if (state.onboardingDone) HomeRoute else OnboardingRoute }
         val reduce = LocalReduceMotion.current
         val duration = if (reduce) 0 else Motion.MEDIUM
+        // Animación de entrada: solo al abrir la app en frío (no al rotar la pantalla).
+        var showIntro by rememberSaveable { mutableStateOf(true) }
+        val pendingGoal by viewModel.pendingGoal.collectAsStateWithLifecycle()
+        LaunchedEffect(pendingGoal) {
+            val id = pendingGoal ?: return@LaunchedEffect
+            if (state.onboardingDone) navController.navigate(DetailRoute(id)) { launchSingleTop = true }
+            viewModel.consumePendingGoal()
+        }
         val pendingShared by viewModel.pendingSharedGoal.collectAsStateWithLifecycle()
         LaunchedEffect(pendingShared) {
             val id = pendingShared ?: return@LaunchedEffect
@@ -82,8 +96,10 @@ fun AhorroRoot(state: AppState, viewModel: MainViewModel) {
                         onOpenPro = { navController.navigate(ProRoute(it)) },
                         onOpenShared = { navController.navigate(SharedDetailRoute(it)) },
                         onCreateShared = { navController.navigate(SharedCreateRoute) },
+                        onOpenBadges = { navController.navigate(BadgesRoute) },
                     )
                 }
+                composable<BadgesRoute> { BadgesScreen(onBack = { navController.popBackStack() }) }
                 composable<SharedCreateRoute> {
                     SharedCreateScreen(
                         onClose = { navController.popBackStack() },
@@ -131,6 +147,7 @@ fun AhorroRoot(state: AppState, viewModel: MainViewModel) {
             AnimatedVisibility(visible = locked && state.biometricEnabled && state.isPro, enter = fadeIn(), exit = fadeOut()) {
                 LockScreen(onUnlocked = viewModel::unlock)
             }
+            if (showIntro) IntroAnimation(onFinished = { showIntro = false })
         }
     }
 }

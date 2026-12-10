@@ -86,6 +86,8 @@ class AppFlowTest {
     private fun launch(onboardingDone: Boolean) {
         settings.state.value = AppSettings(onboardingDone = onboardingDone, currency = AppCurrency.USD, currencyChosen = true)
         scenario = ActivityScenario.launch(MainActivity::class.java)
+        // La animación de entrada dura ~2 s; se espera a que termine antes de tocar nada.
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("intro_animation").fetchSemanticsNodes().isEmpty() }
     }
 
     private fun waitTag(tag: String, timeout: Long = 10_000): SemanticsNodeInteraction {
@@ -119,9 +121,9 @@ class AppFlowTest {
     }
 
     private fun percent(): String {
-        compose.onNodeWithTag("detail_list").performScrollToNode(hasTestTag("progress_section"))
-        return compose.onNodeWithTag("goal_percent", useUnmergedTree = true).fetchSemanticsNode()
-            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }
+        compose.onNodeWithTag("detail_list").performScrollToNode(hasTestTag("detail_percent"))
+        return compose.onNodeWithTag("detail_percent", useUnmergedTree = true).fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text }.replace(" ", "")
     }
 
     private fun waitPercent(expected: String) {
@@ -248,7 +250,9 @@ class AppFlowTest {
         click("fab_new_goal")
         createGoalInWizard("ENVELOPES_100", "Sobres")
         click("detail_back")
+        waitTag("home_list").performScrollToNode(hasTestTag("free_limit_hint"))
         waitTag("free_limit_hint")
+        waitTag("home_list").performScrollToNode(hasTestTag("fab_new_goal"))
 
         // Tercera meta en la versión gratis: aparece la pantalla Pro.
         click("fab_new_goal")

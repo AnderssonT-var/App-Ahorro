@@ -82,6 +82,7 @@ class SharedGoalsFlowTest {
         settings.state.value =
             AppSettings(onboardingDone = true, currency = AppCurrency.USD, currencyChosen = true, sharedName = sharedName)
         scenario = ActivityScenario.launch(MainActivity::class.java)
+        compose.waitUntil(10_000) { compose.onAllNodesWithTag("intro_animation").fetchSemanticsNodes().isEmpty() }
     }
 
     private fun waitTag(tag: String, timeout: Long = 10_000): SemanticsNodeInteraction {
@@ -157,7 +158,9 @@ class SharedGoalsFlowTest {
         // Alguien se une y aporta: aparece en integrantes y en el historial desplegable.
         shared.simulateJoin(goal.id, "luis", "Luis")
         shared.simulateContribution(goal.id, "luis", "Luis", 12_000, note = "Quincena")
-        inDetail("shared_quick_1000")
+        click("shared_contribute_pill")
+        waitTag("shared_contribute_amount").performTextReplacement("10")
+        click("shared_contribute_save")
         compose.waitUntil(5_000) { runBlocking { shared.goals().first().single().savedCents } == 13_000L }
         waitTag("shared_members")
         compose.onNodeWithTag("shared_detail_list").performScrollToNode(hasTestTag("member_Luis"))
@@ -200,7 +203,7 @@ class SharedGoalsFlowTest {
         // No es moderadora: no puede quitar a nadie.
         assertTrue(compose.onAllNodesWithTag("remove_Ana", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
 
-        inDetail("shared_contribute_other")
+        click("shared_contribute_pill")
         waitTag("shared_contribute_amount").performTextReplacement("35,50")
         waitTag("shared_contribute_note").performTextReplacement("Lo del sueldo")
         click("shared_contribute_save")

@@ -269,4 +269,51 @@ class RepositoryTest {
         assertEquals(100, done.percent)
         assertNotNull(repo.summaries.first().firstOrNull { it.id == id && it.isCompleted })
     }
+
+    @Test
+    fun withdraw_lowersSaved_keepsCells_andCannotGoBelowZero() = kotlinx.coroutines.test.runTest {
+        val id = create()
+        val goal = repo.getGoal(id)!!
+        repo.toggleCell(id, goal.cells[0].id)
+        repo.addDeposit(id, 5_000, com.tovel.ahorro.domain.DepositType.MANUAL, time.today(), null)
+        val before = repo.getGoal(id)!!.savedCents
+        val ok = repo.withdraw(id, 2_000, time.today(), "Pasaje")
+        org.junit.Assert.assertTrue(ok is WithdrawResult.Ok)
+        val after = repo.getGoal(id)!!
+        org.junit.Assert.assertEquals(before - 2_000, after.savedCents)
+        org.junit.Assert.assertEquals(1, after.checkedCells)
+        val tooMuch = repo.withdraw(id, after.savedCents + 1, time.today(), null)
+        org.junit.Assert.assertEquals(WithdrawResult.TooMuch(after.savedCents), tooMuch)
+        // Los retiros no cuentan como días de ahorro.
+        org.junit.Assert.assertTrue(after.savingDays.size == after.deposits.count { it.amountCents > 0 })
+    }
+
+    @Test
+    fun initialSavings_andCategory_areSavedOnCreate() = kotlinx.coroutines.test.runTest {
+        val id = repo.createGoal(
+            GoalDraft(
+                "Moto", 100_000, com.tovel.ahorro.domain.TableStyle.REVERSE, com.tovel.ahorro.domain.GoalTemplate.FREE,
+                com.tovel.ahorro.domain.TableGenerator.weighted(100_000, 10, com.tovel.ahorro.domain.TableStyle.REVERSE, usd),
+                com.tovel.ahorro.domain.GoalTheme.SAGE, com.tovel.ahorro.domain.GoalIcon.MOTORCYCLE, null, null, null,
+                category = com.tovel.ahorro.domain.GoalCategory.CAR, initialCents = 15_000,
+            ),
+        )
+        val goal = repo.getGoal(id)!!
+        org.junit.Assert.assertEquals(15_000L, goal.savedCents)
+        org.junit.Assert.assertEquals(com.tovel.ahorro.domain.GoalCategory.CAR, goal.category)
+        org.junit.Assert.assertEquals(com.tovel.ahorro.domain.GoalCategory.CAR, repo.summaries.first().single().category)
+        org.junit.Assert.assertEquals(goal.cells.map { it.amountCents }.sortedDescending(), goal.cells.map { it.amountCents })
+    }
+
+    @Test
+    fun reminders_crud_andOnlyActiveOnes() = kotlinx.coroutines.test.runTest {
+        val id = create()
+        val r1 = repo.addReminder(id, 0b0010101, 20 * 60)
+        repo.addReminder(id, 0b1111111, 7 * 60)
+        org.junit.Assert.assertEquals(2, repo.reminderCount(id))
+        repo.setReminderEnabled(r1, false)
+        org.junit.Assert.assertEquals(1, repo.activeReminders().size)
+        repo.deleteReminder(r1)
+        org.junit.Assert.assertEquals(1, repo.getGoal(id)!!.reminders.size)
+    }
 }
