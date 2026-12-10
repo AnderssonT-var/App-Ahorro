@@ -67,7 +67,7 @@ if __name__ == "__main__":
 
 # --- Diseño 1.0.1 (oscuro + lima) ---
 JAKARTA = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "res", "font", "plus_jakarta_sans.ttf")
-INK, LIME, ON_LIME = (11, 15, 13), (139, 224, 95), (16, 32, 10)
+INK, LIME, ON_LIME = (11, 15, 13), (139, 194, 112), (16, 32, 10)
 
 
 def jakarta(size, weight):

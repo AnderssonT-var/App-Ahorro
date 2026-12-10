@@ -45,14 +45,14 @@ data class AhorroColors(
     val accentStrong: Color,
     val danger: Color,
     val isDark: Boolean,
-    val lime: Color = Color(0xFF8BE05F),
+    val lime: Color = Color(0xFF8BC270),
     val onLime: Color = Color(0xFF0B0F0D),
     val chip: Color = Color(0xFF1B2A1E),
 )
 
 /** Colores de acento: Lima es gratis; los demás son de Ahorro Pro. [deep] es el tono para texto sobre fondo claro. */
 enum class AccentColor(val main: Color, val deep: Color) {
-    LIME(Color(0xFF8BE05F), Color(0xFF23752F)),
+    LIME(Color(0xFF8BC270), Color(0xFF23752F)),
     SKY(Color(0xFF5EC8F2), Color(0xFF1F5E86)),
     TANGERINE(Color(0xFFFF9F5A), Color(0xFFA3471F)),
     ORCHID(Color(0xFFE68BD0), Color(0xFF843463)),

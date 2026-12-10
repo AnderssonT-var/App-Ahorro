@@ -40,7 +40,7 @@ import com.tovel.ahorro.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 
-private val Lime = Color(0xFF8BE05F)
+private val Lime = Color(0xFF8BC270)
 private val Night = Color(0xFF0B0F0D)
 
 /**
