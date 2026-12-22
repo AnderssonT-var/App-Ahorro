@@ -64,7 +64,7 @@ android {
         versionName = "1.0.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables.useSupportLibrary = true
-        buildConfigField("String", "PRIVACY_URL", "\"https://anderssont-var.github.io/AnderssonT-var.github/privacidad-ahorro.html\"")
+        buildConfigField("String", "PRIVACY_URL", "\"https://tovelsoftware.com/privacidad-ahorro.html\"")
         buildConfigField("String", "PRO_PRODUCT_ID", "\"ahorro_pro\"")
         buildConfigField("String", "FIREBASE_PROJECT_ID", "\"${firebaseValue("FIREBASE_PROJECT_ID")}\"")
         buildConfigField("String", "FIREBASE_APP_ID", "\"${firebaseValue("FIREBASE_APP_ID")}\"")
