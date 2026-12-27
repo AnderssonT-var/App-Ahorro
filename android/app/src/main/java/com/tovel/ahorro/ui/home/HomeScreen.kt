@@ -426,7 +426,7 @@ private fun CreatePill(onClick: () -> Unit, modifier: Modifier = Modifier) {
             color = Color(0xFF2E332E),
             modifier = Modifier.weight(1f),
         )
-        Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF1B4532)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF23443A)), contentAlignment = Alignment.Center) {
             AppIcon(
                 R.drawable.ic_arrow_forward,
                 contentDescription = null,
@@ -452,12 +452,12 @@ private fun GoogleCard(onConnect: () -> Unit, onLater: () -> Unit) {
             }
             Spacer(Modifier.width(8.dp))
             Box(
-                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(Color.White)
+                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(com.tovel.ahorro.ui.theme.Abeto)
                     .clickable(onClickLabel = stringResource(R.string.google_card_button), onClick = onConnect)
                     .padding(horizontal = 14.dp).testTag("google_connect"),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(R.string.google_card_connect), style = MaterialTheme.typography.labelLarge, color = Color(0xFF1B4532))
+                Text(stringResource(R.string.google_card_connect), style = MaterialTheme.typography.labelLarge, color = Color(0xFFF3EFE6))
             }
             RoundButton(
                 R.drawable.ic_close,

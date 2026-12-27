@@ -211,7 +211,7 @@ fun GoalDetailScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 item(key = "header") {
-                    ProvideColors(lightAhorro(AccentColor.entries.firstOrNull { it.main == base.lime } ?: AccentColor.TOMATO)) {
+                    ProvideColors(lightAhorro(AccentColor.entries.firstOrNull { it.main == base.lime } ?: AccentColor.SAND)) {
                         CreamHeader(
                             goal = goal,
                             currency = state.currency,
@@ -224,7 +224,7 @@ fun GoalDetailScreen(
                                         stringResource(R.string.a11y_more_options),
                                         { menuOpen = true },
                                         Modifier.testTag("detail_menu"),
-                                        container = Color(0xFF1B4532),
+                                        container = Color(0xFF23443A),
                                         tint = Color.White,
                                     )
                                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

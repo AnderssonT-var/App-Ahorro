@@ -29,11 +29,12 @@ import com.tovel.ahorro.data.settings.ThemeMode
 import com.tovel.ahorro.domain.GoalTheme
 
 /**
- * Diseño 1.0.3: regla 60-30-10. 60 % crema clásica (fondo), 30 % verde abeto (contador, hoja del
- * detalle, barra de abajo) y 10 % rojo tomate (botones y casillas marcadas).
- * [lime] es el color de acento de relleno (botones, casillas marcadas, anillos); [onLime] el texto sobre él.
+ * Diseño 1.0.3 «natural» (regla 60-30-10 con tonos suaves, como las apps de finanzas líderes):
+ * 60 % papel cálido (fondo), 30 % verde pino (contador, hoja del detalle, barra de abajo) y
+ * 10 % arena dorada (botón principal, casillas marcadas, anillos).
+ * [lime] es el color de acento de relleno; [onLime] el texto sobre él.
  * [accent] es la versión del acento legible como texto sobre el fondo de esta paleta.
- * [accentOnInk] es la versión legible sobre el verde abeto (la usa [inkAhorro]).
+ * [accentOnInk] es la versión legible sobre el verde pino (la usa [inkAhorro]).
  */
 @Immutable
 data class AhorroColors(
@@ -47,85 +48,85 @@ data class AhorroColors(
     val accentStrong: Color,
     val danger: Color,
     val isDark: Boolean,
-    val lime: Color = Color(0xFFEE4129),
-    val onLime: Color = Color.White,
-    val chip: Color = Color(0xFFE7DCC6),
-    val accentOnInk: Color = Color(0xFFFF8F7A),
+    val lime: Color = Color(0xFFD8B878),
+    val onLime: Color = Color(0xFF1E2420),
+    val chip: Color = Color(0xFFEAE6DC),
+    val accentOnInk: Color = Color(0xFFD8B878),
 )
 
 /**
- * Colores de acento: Tomate es gratis; los demás son de Ahorro Pro. [main] rellena botones y casillas,
- * [deep] es el tono para texto sobre crema, [onDark] para texto sobre verde abeto u oscuro y [onMain] el
- * texto sobre [main]. El orden guarda los índices ya elegidos (0 era Lima; Lima pasó al final).
+ * Colores de acento, todos en tonos naturales. Arena es gratis; los demás son de Ahorro Pro.
+ * [main] rellena botones y casillas, [deep] es el tono para texto sobre papel, [onDark] para texto
+ * sobre verde pino u oscuro y [onMain] el texto sobre [main]. El orden guarda los índices ya elegidos.
  */
 enum class AccentColor(val main: Color, val deep: Color, val onDark: Color, val onMain: Color) {
-    TOMATO(Color(0xFFEE4129), Color(0xFFB3301C), Color(0xFFFF8F7A), Color.White),
-    SKY(Color(0xFF5EC8F2), Color(0xFF1F5E86), Color(0xFF8FD8F6), Color(0xFF0E1F17)),
-    TANGERINE(Color(0xFFFF9F5A), Color(0xFFA3471F), Color(0xFFFFB585), Color(0xFF0E1F17)),
-    ORCHID(Color(0xFFE68BD0), Color(0xFF843463), Color(0xFFEFA9DE), Color(0xFF0E1F17)),
-    GOLD(Color(0xFFF5C84B), Color(0xFF875F12), Color(0xFFF7D477), Color(0xFF0E1F17)),
-    LIME(Color(0xFF8BC270), Color(0xFF23752F), Color(0xFFA9D594), Color(0xFF0E1F17)),
+    SAND(Color(0xFFD8B878), Color(0xFF85652A), Color(0xFFDCC08A), Color(0xFF1E2420)),
+    SKY(Color(0xFF8FB3CC), Color(0xFF2F5A78), Color(0xFFA9C5D8), Color(0xFF1E2420)),
+    TANGERINE(Color(0xFFD6946F), Color(0xFF94502E), Color(0xFFE0AA8B), Color(0xFF1E2420)),
+    ORCHID(Color(0xFFCDA1AA), Color(0xFF7D4552), Color(0xFFD9B5BC), Color(0xFF1E2420)),
+    GOLD(Color(0xFFB9C08A), Color(0xFF5C6630), Color(0xFFC8CEA0), Color(0xFF1E2420)),
+    LIME(Color(0xFFA3C293), Color(0xFF3E6B33), Color(0xFFB7D0AA), Color(0xFF1E2420)),
     ;
 
     companion object {
-        fun of(index: Int): AccentColor = entries.getOrElse(index) { TOMATO }
+        fun of(index: Int): AccentColor = entries.getOrElse(index) { SAND }
     }
 }
 
-/** Verde abeto y crema clásica de la marca. */
-val Abeto = Color(0xFF1B4532)
-val Cream = Color(0xFFEEE2CB)
+/** Verde pino y papel cálido de la marca. */
+val Abeto = Color(0xFF23443A)
+val Cream = Color(0xFFF4F1EA)
 val Ink = Abeto
 
-fun lightAhorro(accent: AccentColor = AccentColor.TOMATO) = AhorroColors(
+fun lightAhorro(accent: AccentColor = AccentColor.SAND) = AhorroColors(
     bg = Cream,
-    surface = Color(0xFFF8F1E4),
-    surface2 = Color(0xFFE5D7BD),
-    border = Color(0x161B4532),
-    text = Color(0xFF13261C),
-    muted = Color(0xFF5C6157),
+    surface = Color(0xFFFFFFFF),
+    surface2 = Color(0xFFEAE6DC),
+    border = Color(0x1423443A),
+    text = Color(0xFF1E2420),
+    muted = Color(0xFF666B63),
     accent = accent.deep,
     accentStrong = accent.deep,
-    danger = Color(0xFFB0473F),
+    danger = Color(0xFFA6473F),
     isDark = false,
     lime = accent.main,
     onLime = accent.onMain,
-    chip = Color(0xFFE7DCC6),
+    chip = Color(0xFFEFEBE2),
     accentOnInk = accent.onDark,
 )
 
-fun darkAhorro(accent: AccentColor = AccentColor.TOMATO) = AhorroColors(
-    bg = Color(0xFF0E1F17),
-    surface = Color(0xFF16291F),
-    surface2 = Color(0xFF1F3529),
-    border = Color(0x14F4ECDB),
-    text = Color(0xFFF4ECDB),
-    muted = Color(0xFFA9B7AA),
+fun darkAhorro(accent: AccentColor = AccentColor.SAND) = AhorroColors(
+    bg = Color(0xFF121714),
+    surface = Color(0xFF1A211D),
+    surface2 = Color(0xFF232C27),
+    border = Color(0x14F3EFE6),
+    text = Color(0xFFF3EFE6),
+    muted = Color(0xFFA7AFA8),
     accent = accent.onDark,
     accentStrong = accent.onDark,
-    danger = Color(0xFFF2958A),
+    danger = Color(0xFFE8998F),
     isDark = true,
     lime = accent.main,
     onLime = accent.onMain,
-    chip = Color(0xFF23392C),
+    chip = Color(0xFF26302A),
     accentOnInk = accent.onDark,
 )
 
-/** El verde abeto (30 %): hoja del detalle, contador del inicio y barra de abajo, en modo claro u oscuro. */
+/** El verde pino (30 %): hoja del detalle, contador del inicio y barra de abajo, en modo claro u oscuro. */
 fun inkAhorro(base: AhorroColors) = AhorroColors(
     bg = Abeto,
-    surface = Color(0xFF22503B),
-    surface2 = Color(0xFF2C5D46),
-    border = Color(0x1AF4ECDB),
-    text = Color(0xFFF4ECDB),
-    muted = Color(0xFFBFCBBE),
+    surface = Color(0xFF2B4E43),
+    surface2 = Color(0xFF355A4E),
+    border = Color(0x1AF3EFE6),
+    text = Color(0xFFF3EFE6),
+    muted = Color(0xFFBCC8C0),
     accent = base.accentOnInk,
     accentStrong = base.accentOnInk,
-    danger = Color(0xFFFFA89E),
+    danger = Color(0xFFF0A99F),
     isDark = true,
     lime = base.lime,
     onLime = base.onLime,
-    chip = Color(0xFF2A5843),
+    chip = Color(0xFF31574B),
     accentOnInk = base.accentOnInk,
 )
 

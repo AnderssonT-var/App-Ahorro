@@ -95,7 +95,7 @@ fun CreamHeader(goal: Goal, currency: AppCurrency, streakDays: Int, onBack: () -
                 stringResource(R.string.action_back),
                 onBack,
                 Modifier.testTag("detail_back"),
-                container = Color(0xFF1B4532),
+                container = Color(0xFF23443A),
                 tint = Color.White,
             )
             Spacer(Modifier.weight(1f))
@@ -103,10 +103,10 @@ fun CreamHeader(goal: Goal, currency: AppCurrency, streakDays: Int, onBack: () -
                 Text(
                     stringResource(R.string.detail_archived_tag),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFEEE2CB),
+                    color = Color(0xFFF4F1EA),
                     modifier = Modifier.clip(
                         RoundedCornerShape(12.dp),
-                    ).background(Color(0xFF1B4532)).padding(horizontal = 10.dp, vertical = 5.dp),
+                    ).background(Color(0xFF23443A)).padding(horizontal = 10.dp, vertical = 5.dp),
                 )
                 Spacer(Modifier.width(8.dp))
             }

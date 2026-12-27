@@ -486,11 +486,11 @@
     <string name="google_signed_out">Cerraste sesión. Tus metas siguen en este teléfono.</string>
     <string name="settings_accent">Color de acento</string>
     <string name="settings_font">Letra</string>
-    <string name="accent_lime">Lima</string>
+    <string name="accent_lime">Salvia</string>
     <string name="accent_sky">Cielo</string>
-    <string name="accent_tangerine">Mandarina</string>
-    <string name="accent_orchid">Orquídea</string>
-    <string name="accent_gold">Oro</string>
+    <string name="accent_tangerine">Terracota</string>
+    <string name="accent_orchid">Rosa</string>
+    <string name="accent_gold">Oliva</string>
     <string name="font_modern">Moderna</string>
     <string name="font_rounded">Redondeada</string>
     <string name="font_editorial">Editorial</string>
@@ -503,7 +503,7 @@
     <string name="google_card_short">Respalda tus metas en tu Google Drive.</string>
     <string name="google_card_connect">Conectar</string>
     <string name="goal_cells_of">%1$d de %2$d casillas</string>
-    <string name="accent_tomato">Tomate</string>
+    <string name="accent_tomato">Arena</string>
     <plurals name="shared_notif_many">
         <item quantity="one">%1$d aporte nuevo (%2$s) en «%3$s»</item>
         <item quantity="many">%1$d aportes nuevos (%2$s) en «%3$s»</item>

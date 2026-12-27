@@ -480,11 +480,11 @@
     <string name="google_signed_out">Signed out. Your goals stay on this phone.</string>
     <string name="settings_accent">Accent color</string>
     <string name="settings_font">Font</string>
-    <string name="accent_lime">Lime</string>
+    <string name="accent_lime">Sage</string>
     <string name="accent_sky">Sky</string>
-    <string name="accent_tangerine">Tangerine</string>
-    <string name="accent_orchid">Orchid</string>
-    <string name="accent_gold">Gold</string>
+    <string name="accent_tangerine">Terracotta</string>
+    <string name="accent_orchid">Rose</string>
+    <string name="accent_gold">Olive</string>
     <string name="font_modern">Modern</string>
     <string name="font_rounded">Rounded</string>
     <string name="font_editorial">Editorial</string>
@@ -497,7 +497,7 @@
     <string name="google_card_short">Back up your goals to your Google Drive.</string>
     <string name="google_card_connect">Connect</string>
     <string name="goal_cells_of">%1$d of %2$d boxes</string>
-    <string name="accent_tomato">Tomato</string>
+    <string name="accent_tomato">Sand</string>
     <plurals name="shared_notif_many">
         <item quantity="one">%1$d new contribution (%2$s) in “%3$s”</item>
         <item quantity="other">%1$d new contributions (%2$s) in “%3$s”</item>

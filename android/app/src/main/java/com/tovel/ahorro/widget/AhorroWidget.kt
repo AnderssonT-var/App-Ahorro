@@ -101,12 +101,12 @@ class AhorroWidget : GlanceAppWidget() {
 
 /** Colores del widget: la misma paleta de la app, con día y noche. */
 private object WidgetColors {
-    val background = DayNightColorProvider(day = Color(0xFFEEE2CB), night = Color(0xFF0E1F17))
-    val text = DayNightColorProvider(day = Color(0xFF13261C), night = Color(0xFFF4ECDB))
-    val muted = DayNightColorProvider(day = Color(0xFF5C6157), night = Color(0xFFA9B7AA))
-    val track = DayNightColorProvider(day = Color(0xFFE5D7BD), night = Color(0xFF1F3529))
-    val accent = DayNightColorProvider(day = Color(0xFFC2301C), night = Color(0xFFFF8F7A))
-    val onAccent = DayNightColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF0E1F17))
+    val background = DayNightColorProvider(day = Color(0xFFF4F1EA), night = Color(0xFF121714))
+    val text = DayNightColorProvider(day = Color(0xFF1E2420), night = Color(0xFFF3EFE6))
+    val muted = DayNightColorProvider(day = Color(0xFF666B63), night = Color(0xFFA7AFA8))
+    val track = DayNightColorProvider(day = Color(0xFFEAE6DC), night = Color(0xFF232C27))
+    val accent = DayNightColorProvider(day = Color(0xFF85652A), night = Color(0xFFDCC08A))
+    val onAccent = DayNightColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF121714))
 }
 
 @Composable
