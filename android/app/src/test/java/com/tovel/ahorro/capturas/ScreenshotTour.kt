@@ -531,7 +531,7 @@ class ScreenshotTour {
     @Test
     @Config(qualifiers = PHONE_ES)
     fun oscuro() {
-        launch(pro = true, mode = ThemeMode.DARK)
+        launch(pro = true, mode = ThemeMode.LIGHT)
         seed()
         waitTag("goal_card_$goalTrip")
         shot("oscuro", "10-inicio")
@@ -777,7 +777,7 @@ class ScreenshotTour {
 
     /** Capturas de la ficha de Google Play con el diseño 1.0.1 (oscuro + lima). */
     private fun storeTour(folder: String, homeTag: String) {
-        launch(pro = true, mode = ThemeMode.DARK)
+        launch(pro = true, mode = ThemeMode.LIGHT)
         seed()
         seedShared()
         waitTag(homeTag)
@@ -831,7 +831,7 @@ class ScreenshotTour {
         // Animación de entrada a mitad de camino.
         skipIntro = false
         compose.mainClock.autoAdvance = false
-        launch(pro = false, mode = ThemeMode.DARK)
+        launch(pro = false, mode = ThemeMode.LIGHT)
         compose.mainClock.advanceTimeBy(1_300)
         val file = File(outDir, "v2/00-animacion-inicio.png").apply { parentFile?.mkdirs() }
         captureScreenRoboImage(file.absolutePath, RoborazziOptions(taskType = RoborazziTaskType.Record))
@@ -868,7 +868,7 @@ class ScreenshotTour {
 
     @Test
     fun v2_compartida_y_ajustes() {
-        launch(pro = true, mode = ThemeMode.DARK)
+        launch(pro = true, mode = ThemeMode.LIGHT)
         seed()
         seedShared()
         scrollList("home_list", "shared_card_$goalFamily")
@@ -888,7 +888,7 @@ class ScreenshotTour {
 
     @Test
     fun v2_claro_y_acento() {
-        launch(pro = true, mode = ThemeMode.LIGHT, accent = 1)
+        launch(pro = true, mode = ThemeMode.DARK, accent = 0)
         seed()
         waitTag("goal_card_$goalTrip")
         compose.mainClock.advanceTimeBy(2_000)

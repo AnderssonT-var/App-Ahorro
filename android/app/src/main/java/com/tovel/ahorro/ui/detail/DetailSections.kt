@@ -99,7 +99,7 @@ fun ProgressSection(goal: Goal, currency: AppCurrency) {
             Text(
                 "${goal.percent}%",
                 style = MaterialTheme.typography.displaySmall,
-                color = colors.lime,
+                color = colors.accent,
                 modifier = Modifier.testTag("goal_percent"),
             )
             Spacer(Modifier.width(8.dp))
@@ -182,13 +182,13 @@ fun QuickDepositSection(currency: AppCurrency, onQuick: (Long) -> Unit, onManual
             OutlinedButton(
                 onClick = { onQuick(cents) },
                 modifier = modifier.heightIn(min = 48.dp).testTag("quick_$index"),
-                border = androidx.compose.foundation.BorderStroke(1.5.dp, colors.lime.copy(alpha = 0.6f)),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, colors.accent.copy(alpha = 0.7f)),
             ) {
                 Text(
                     "+" + MoneyFormatter.formatCompact(cents, currency),
                     textAlign = TextAlign.Center,
                     softWrap = false,
-                    color = colors.lime,
+                    color = colors.accent,
                     fontWeight = FontWeight.ExtraBold,
                 )
             }
@@ -745,7 +745,7 @@ private fun DepositRow(deposit: Deposit, cellNumber: Map<Long, Int>, currency: A
         Text(
             (if (out) "−" else "+") + MoneyFormatter.format(kotlin.math.abs(deposit.amountCents), currency),
             style = MaterialTheme.typography.titleSmall,
-            color = if (out) colors.danger else colors.lime,
+            color = if (out) colors.danger else colors.accent,
         )
     }
 }

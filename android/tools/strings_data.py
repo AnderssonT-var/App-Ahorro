@@ -517,6 +517,7 @@ S = [
 ("google_card_short", "Respalda tus metas en tu Google Drive.", "Back up your goals to your Google Drive."),
 ("google_card_connect", "Conectar", "Connect"),
 ("goal_cells_of", "%1$d de %2$d casillas", "%1$d of %2$d boxes"),
+("accent_tomato", "Tomate", "Tomato"),
 ]
 
 # Plurales: (clave, {cantidad: es}, {cantidad: en})

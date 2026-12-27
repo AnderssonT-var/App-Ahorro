@@ -497,6 +497,7 @@
     <string name="google_card_short">Back up your goals to your Google Drive.</string>
     <string name="google_card_connect">Connect</string>
     <string name="goal_cells_of">%1$d of %2$d boxes</string>
+    <string name="accent_tomato">Tomato</string>
     <plurals name="shared_notif_many">
         <item quantity="one">%1$d new contribution (%2$s) in “%3$s”</item>
         <item quantity="other">%1$d new contributions (%2$s) in “%3$s”</item>

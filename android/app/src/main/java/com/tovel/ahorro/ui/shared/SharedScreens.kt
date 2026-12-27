@@ -475,7 +475,7 @@ fun SharedDetailScreen(onBack: () -> Unit, showInviteFirst: Boolean, viewModel: 
     com.tovel.ahorro.ui.theme.ProvideColors(
         com.tovel.ahorro.ui.theme.lightAhorro(
             com.tovel.ahorro.ui.theme.AccentColor.entries.firstOrNull { it.main == baseColors.lime }
-                ?: com.tovel.ahorro.ui.theme.AccentColor.LIME,
+                ?: com.tovel.ahorro.ui.theme.AccentColor.TOMATO,
         ),
     ) {
         val colors = LocalAhorroColors.current
@@ -532,7 +532,7 @@ fun SharedDetailScreen(onBack: () -> Unit, showInviteFirst: Boolean, viewModel: 
                         onBack,
                         Modifier.testTag("shared_back"),
                         container = Color.White,
-                        tint = Color(0xFF121512),
+                        tint = Color(0xFF1B4532),
                     )
                     Text(
                         goal?.name.orEmpty(),
@@ -556,7 +556,7 @@ fun SharedDetailScreen(onBack: () -> Unit, showInviteFirst: Boolean, viewModel: 
                                 },
                                 Modifier.testTag("shared_menu"),
                                 container = Color.White,
-                                tint = Color(0xFF121512),
+                                tint = Color(0xFF1B4532),
                             )
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                                 if (ui.isModerator) {
@@ -736,7 +736,7 @@ private fun SharedRoute(goal: SharedGoal) {
     val reduce = com.tovel.ahorro.ui.theme.LocalReduceMotion.current
     val draw = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) { draw.animateTo(1f, androidx.compose.animation.core.tween(if (reduce) 0 else 1600)) }
-    val pinColors = listOf(Color(0xFF121512), Color(0xFF23752F), Color(0xFFE2804B))
+    val pinColors = listOf(Color(0xFF1B4532), Color(0xFF23752F), Color(0xFFE2804B))
     val desc = stringResource(R.string.shared_route_a11y, goal.percent)
     Box(
         Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(28.dp)).background(Color(0xFFE9E3D6))
@@ -763,7 +763,7 @@ private fun SharedRoute(goal: SharedGoal) {
             measure.getSegment(0f, total * draw.value, dotted, true)
             drawPath(
                 dotted,
-                Color(0xFF121512),
+                Color(0xFF1B4532),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(
                     4f,
                     cap = androidx.compose.ui.graphics.StrokeCap.Round,
@@ -777,7 +777,7 @@ private fun SharedRoute(goal: SharedGoal) {
                 Color(0xFF23752F),
                 style = androidx.compose.ui.graphics.drawscope.Stroke(10f, cap = androidx.compose.ui.graphics.StrokeCap.Round),
             )
-            drawCircle(Color(0xFF121512), 16f, Offset(w * 0.11f, h * 0.84f))
+            drawCircle(Color(0xFF1B4532), 16f, Offset(w * 0.11f, h * 0.84f))
             drawCircle(Color.White, 6f, Offset(w * 0.11f, h * 0.84f))
             drawCircle(lime, 34f, Offset(w * 0.9f, h * 0.23f))
         }
@@ -787,7 +787,7 @@ private fun SharedRoute(goal: SharedGoal) {
             color = Color.White,
             modifier = Modifier.padding(
                 12.dp,
-            ).clip(RoundedCornerShape(16.dp)).background(Color(0xFF121512)).padding(horizontal = 12.dp, vertical = 6.dp),
+            ).clip(RoundedCornerShape(16.dp)).background(Color(0xFF1B4532)).padding(horizontal = 12.dp, vertical = 6.dp),
         )
         val spots = listOf(0.2f to 0.52f, 0.44f to 0.42f, 0.66f to 0.3f)
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -822,7 +822,7 @@ private fun MilestoneStepper(goal: SharedGoal) {
                     Modifier.size(30.dp).clip(CircleShape).background(
                         when {
                             ok -> colors.lime
-                            current -> Color(0xFF121512)
+                            current -> Color(0xFF1B4532)
                             else -> Color(0xFFEDE7DB)
                         },
                     ),

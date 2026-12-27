@@ -167,7 +167,7 @@ private fun BadgeCell(state: BadgeState, currency: AppCurrency) {
             Modifier.size(74.dp).clip(CircleShape)
                 .then(
                     if (state.earned) {
-                        Modifier.background(Brush.radialGradient(listOf(Color(0xFFB8F08F), colors.lime, colors.lime.copy(alpha = 0.8f))))
+                        Modifier.background(Brush.radialGradient(listOf(Color(0xFFFF8F7A), colors.lime, colors.lime.copy(alpha = 0.8f))))
                     } else {
                         Modifier.background(colors.surface2).border(BorderStroke(1.5.dp, colors.border), CircleShape)
                     },

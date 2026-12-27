@@ -704,7 +704,14 @@ private fun <T> ChoiceDialog(
 private fun AppearanceRow(accent: Int, font: Int, isPro: Boolean, onAccent: (Int) -> Unit, onFont: (Int) -> Unit) {
     val colors = LocalAhorroColors.current
     val accentNames =
-        listOf(R.string.accent_lime, R.string.accent_sky, R.string.accent_tangerine, R.string.accent_orchid, R.string.accent_gold)
+        listOf(
+            R.string.accent_tomato,
+            R.string.accent_sky,
+            R.string.accent_tangerine,
+            R.string.accent_orchid,
+            R.string.accent_gold,
+            R.string.accent_lime,
+        )
     val fontNames = listOf(R.string.font_modern, R.string.font_rounded, R.string.font_editorial)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).testTag("settings_appearance")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -717,11 +724,11 @@ private fun AppearanceRow(accent: Int, font: Int, isPro: Boolean, onAccent: (Int
             if (!isPro) Text("Pro", style = MaterialTheme.typography.labelMedium, color = colors.muted)
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             com.tovel.ahorro.ui.theme.AccentColor.entries.forEachIndexed { i, a ->
                 val label = stringResource(accentNames[i])
                 Box(
-                    Modifier.size(44.dp).clip(androidx.compose.foundation.shape.CircleShape).background(a.main)
+                    Modifier.size(42.dp).clip(androidx.compose.foundation.shape.CircleShape).background(a.main)
                         .then(
                             if (accent ==
                                 i
@@ -745,7 +752,7 @@ private fun AppearanceRow(accent: Int, font: Int, isPro: Boolean, onAccent: (Int
                         AppIcon(
                             R.drawable.ic_check,
                             contentDescription = null,
-                            tint = androidx.compose.ui.graphics.Color(0xFF0B0F0D),
+                            tint = com.tovel.ahorro.ui.theme.AccentColor.of(i).onMain,
                             modifier = Modifier.size(20.dp),
                         )
                     } else if (i > 0 &&

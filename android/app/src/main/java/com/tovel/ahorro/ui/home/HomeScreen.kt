@@ -95,6 +95,8 @@ import com.tovel.ahorro.ui.shared.SharedActions
 import com.tovel.ahorro.ui.shared.SharedGoalCard
 import com.tovel.ahorro.ui.shared.SharedJoinViewModel
 import com.tovel.ahorro.ui.theme.LocalAhorroColors
+import com.tovel.ahorro.ui.theme.ProvideColors
+import com.tovel.ahorro.ui.theme.inkAhorro
 import kotlinx.coroutines.launch
 
 /** Pestañas de la barra inferior de Inicio. */
@@ -270,7 +272,7 @@ private fun HomeHeader(onOpenSettings: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.Top) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) { heading() }) {
             Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineSmall, color = colors.text)
-            Text(stringResource(R.string.home_brand_sub), style = MaterialTheme.typography.headlineSmall, color = colors.lime)
+            Text(stringResource(R.string.home_brand_sub), style = MaterialTheme.typography.headlineSmall, color = colors.accent)
         }
         RoundButton(R.drawable.ic_settings, stringResource(R.string.settings_title), onOpenSettings, Modifier.testTag("open_settings"))
     }
@@ -285,7 +287,7 @@ private fun HeroEmpty() {
             buildAnnotatedString {
                 append(stringResource(R.string.home_hero_a))
                 append(" ")
-                withStyle(SpanStyle(color = colors.lime)) { append(stringResource(R.string.home_hero_b)) }
+                withStyle(SpanStyle(color = colors.accent)) { append(stringResource(R.string.home_hero_b)) }
             },
             style = MaterialTheme.typography.displaySmall.copy(fontSize = 31.sp, lineHeight = 34.sp),
             color = colors.text,
@@ -324,6 +326,11 @@ private fun CoinJar(modifier: Modifier = Modifier) {
 /** Con metas: tarjeta que cuenta el total desde 0 y late suave. */
 @Composable
 private fun LiveCounterCard(state: HomeState) {
+    ProvideColors(inkAhorro(LocalAhorroColors.current)) { LiveCounterContent(state) }
+}
+
+@Composable
+private fun LiveCounterContent(state: HomeState) {
     val colors = LocalAhorroColors.current
     val desc =
         stringResource(
@@ -336,19 +343,18 @@ private fun LiveCounterCard(state: HomeState) {
             contentDescription = desc
         }.testTag("total_saved"),
         shape = RoundedCornerShape(30.dp),
-        color = colors.surface,
-        border = BorderStroke(1.dp, colors.lime.copy(alpha = 0.22f)),
+        color = colors.bg,
     ) {
         Box(
             Modifier.background(
-                Brush.radialGradient(listOf(colors.lime.copy(alpha = 0.22f), Color.Transparent), center = Offset(900f, 0f), radius = 700f),
+                Brush.radialGradient(listOf(colors.text.copy(alpha = 0.10f), Color.Transparent), center = Offset(900f, 0f), radius = 700f),
             ),
         ) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LiveDot()
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.home_live), style = MaterialTheme.typography.labelSmall, color = colors.lime)
+                    Text(stringResource(R.string.home_live), style = MaterialTheme.typography.labelSmall, color = colors.accent)
                     if (state.googleAccount != null) {
                         Text(
                             " · " + stringResource(R.string.home_live_backup),
@@ -420,7 +426,7 @@ private fun CreatePill(onClick: () -> Unit, modifier: Modifier = Modifier) {
             color = Color(0xFF2E332E),
             modifier = Modifier.weight(1f),
         )
-        Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF121512)), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFF1B4532)), contentAlignment = Alignment.Center) {
             AppIcon(
                 R.drawable.ic_arrow_forward,
                 contentDescription = null,
@@ -451,7 +457,7 @@ private fun GoogleCard(onConnect: () -> Unit, onLater: () -> Unit) {
                     .padding(horizontal = 14.dp).testTag("google_connect"),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(stringResource(R.string.google_card_connect), style = MaterialTheme.typography.labelLarge, color = Color(0xFF121512))
+                Text(stringResource(R.string.google_card_connect), style = MaterialTheme.typography.labelLarge, color = Color(0xFF1B4532))
             }
             RoundButton(
                 R.drawable.ic_close,
@@ -610,6 +616,11 @@ private fun FreeLimitHint(onClick: () -> Unit) {
 
 @Composable
 private fun HomeBottomBar(onSelect: (HomeTab) -> Unit) {
+    ProvideColors(inkAhorro(LocalAhorroColors.current)) { HomeBottomBarContent(onSelect) }
+}
+
+@Composable
+private fun HomeBottomBarContent(onSelect: (HomeTab) -> Unit) {
     val colors = LocalAhorroColors.current
     val items = listOf(
         Triple(HomeTab.HOME, R.drawable.ic_home, R.string.tab_home),

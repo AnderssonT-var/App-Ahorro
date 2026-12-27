@@ -67,7 +67,8 @@ if __name__ == "__main__":
 
 # --- Diseño 1.0.1 (oscuro + lima) ---
 JAKARTA = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "res", "font", "plus_jakarta_sans.ttf")
-INK, LIME, ON_LIME = (11, 15, 13), (139, 194, 112), (16, 32, 10)
+INK, LIME, ON_LIME = (238, 226, 203), (238, 65, 41), (255, 255, 255)
+ABETO = (27, 69, 50)
 
 
 def jakarta(size, weight):
@@ -83,7 +84,7 @@ def feature_v2(lang):
     glow = Image.new("L", (w, h), 0)
     gd = ImageDraw.Draw(glow)
     for r in range(60, 0, -1):
-        a = int(70 * (1 - r / 60) ** 2)
+        a = int(45 * (1 - r / 60) ** 2)
         gd.ellipse([760 * S - r * 7 * S, 250 * S - r * 6 * S, 760 * S + r * 7 * S, 250 * S + r * 6 * S], fill=a)
     img.paste(Image.new("RGB", (w, h), LIME), (0, 0), glow)
     d = ImageDraw.Draw(img)
@@ -100,18 +101,18 @@ def feature_v2(lang):
             d.rounded_rectangle(box, ch // 2, fill=LIME)
             color = ON_LIME
         else:
-            d.rounded_rectangle(box, ch // 2, outline=LIME, width=4 * S)
-            color = LIME
+            d.rounded_rectangle(box, ch // 2, outline=ABETO, width=4 * S)
+            color = ABETO
         tw = d.textlength(label, font=num)
         d.text((x + (cw - tw) / 2, y + ch / 2), label, font=num, fill=color, anchor="lm")
     texts = {
         "es": ("Ahorra una casilla a la vez", "52 semanas · 100 sobres · 365 días"),
         "en": ("Save one box at a time", "52 weeks · 100 envelopes · 365 days"),
     }[lang]
-    d.text((70 * S, 120 * S), "Ahorro", font=jakarta(104 * S, 800), fill=(255, 255, 255))
-    d.text((74 * S, 262 * S), texts[0], font=jakarta(34 * S, 700), fill=LIME)
-    d.text((74 * S, 318 * S), texts[1], font=jakarta(24 * S, 500), fill=(176, 186, 178))
-    d.text((74 * S, 420 * S), "Desarrollado por A.T.", font=jakarta(18 * S, 500), fill=(110, 120, 112))
+    d.text((70 * S, 120 * S), "Ahorro", font=jakarta(104 * S, 800), fill=ABETO)
+    d.text((74 * S, 262 * S), texts[0], font=jakarta(34 * S, 700), fill=(179, 48, 28))
+    d.text((74 * S, 318 * S), texts[1], font=jakarta(24 * S, 500), fill=(92, 97, 87))
+    d.text((74 * S, 420 * S), "Desarrollado por A.T.", font=jakarta(18 * S, 500), fill=(92, 97, 87))
     img.resize((1024, 500), Image.LANCZOS).save(os.path.join(OUT, f"grafico-destacado-1024x500-{lang}.png"))
 
 

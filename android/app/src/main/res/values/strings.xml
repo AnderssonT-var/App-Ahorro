@@ -503,6 +503,7 @@
     <string name="google_card_short">Respalda tus metas en tu Google Drive.</string>
     <string name="google_card_connect">Conectar</string>
     <string name="goal_cells_of">%1$d de %2$d casillas</string>
+    <string name="accent_tomato">Tomate</string>
     <plurals name="shared_notif_many">
         <item quantity="one">%1$d aporte nuevo (%2$s) en «%3$s»</item>
         <item quantity="many">%1$d aportes nuevos (%2$s) en «%3$s»</item>

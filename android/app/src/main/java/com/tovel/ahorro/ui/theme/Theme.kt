@@ -29,9 +29,11 @@ import com.tovel.ahorro.data.settings.ThemeMode
 import com.tovel.ahorro.domain.GoalTheme
 
 /**
- * Diseño 1.0.1 (estilo editorial oscuro + lima, como el prototipo v2).
- * [lime] es el color de acento elegido (botones, contador, casillas marcadas); [onLime] el texto sobre él.
- * [accent] es la versión legible del acento como texto: el mismo lima en oscuro, un tono profundo en claro.
+ * Diseño 1.0.3: regla 60-30-10. 60 % crema clásica (fondo), 30 % verde abeto (contador, hoja del
+ * detalle, barra de abajo) y 10 % rojo tomate (botones y casillas marcadas).
+ * [lime] es el color de acento de relleno (botones, casillas marcadas, anillos); [onLime] el texto sobre él.
+ * [accent] es la versión del acento legible como texto sobre el fondo de esta paleta.
+ * [accentOnInk] es la versión legible sobre el verde abeto (la usa [inkAhorro]).
  */
 @Immutable
 data class AhorroColors(
@@ -45,68 +47,87 @@ data class AhorroColors(
     val accentStrong: Color,
     val danger: Color,
     val isDark: Boolean,
-    val lime: Color = Color(0xFF8BC270),
-    val onLime: Color = Color(0xFF0B0F0D),
-    val chip: Color = Color(0xFF1B2A1E),
+    val lime: Color = Color(0xFFEE4129),
+    val onLime: Color = Color.White,
+    val chip: Color = Color(0xFFE7DCC6),
+    val accentOnInk: Color = Color(0xFFFF8F7A),
 )
 
-/** Colores de acento: Lima es gratis; los demás son de Ahorro Pro. [deep] es el tono para texto sobre fondo claro. */
-enum class AccentColor(val main: Color, val deep: Color) {
-    LIME(Color(0xFF8BC270), Color(0xFF23752F)),
-    SKY(Color(0xFF5EC8F2), Color(0xFF1F5E86)),
-    TANGERINE(Color(0xFFFF9F5A), Color(0xFFA3471F)),
-    ORCHID(Color(0xFFE68BD0), Color(0xFF843463)),
-    GOLD(Color(0xFFF5C84B), Color(0xFF875F12)),
+/**
+ * Colores de acento: Tomate es gratis; los demás son de Ahorro Pro. [main] rellena botones y casillas,
+ * [deep] es el tono para texto sobre crema, [onDark] para texto sobre verde abeto u oscuro y [onMain] el
+ * texto sobre [main]. El orden guarda los índices ya elegidos (0 era Lima; Lima pasó al final).
+ */
+enum class AccentColor(val main: Color, val deep: Color, val onDark: Color, val onMain: Color) {
+    TOMATO(Color(0xFFEE4129), Color(0xFFB3301C), Color(0xFFFF8F7A), Color.White),
+    SKY(Color(0xFF5EC8F2), Color(0xFF1F5E86), Color(0xFF8FD8F6), Color(0xFF0E1F17)),
+    TANGERINE(Color(0xFFFF9F5A), Color(0xFFA3471F), Color(0xFFFFB585), Color(0xFF0E1F17)),
+    ORCHID(Color(0xFFE68BD0), Color(0xFF843463), Color(0xFFEFA9DE), Color(0xFF0E1F17)),
+    GOLD(Color(0xFFF5C84B), Color(0xFF875F12), Color(0xFFF7D477), Color(0xFF0E1F17)),
+    LIME(Color(0xFF8BC270), Color(0xFF23752F), Color(0xFFA9D594), Color(0xFF0E1F17)),
     ;
 
     companion object {
-        fun of(index: Int): AccentColor = entries.getOrElse(index) { LIME }
+        fun of(index: Int): AccentColor = entries.getOrElse(index) { TOMATO }
     }
 }
 
-fun lightAhorro(accent: AccentColor = AccentColor.LIME) = AhorroColors(
-    bg = Color(0xFFF3EEE5),
-    surface = Color(0xFFFFFFFF),
-    surface2 = Color(0xFFE8E1D5),
-    border = Color(0x12000000),
-    text = Color(0xFF121512),
-    muted = Color(0xFF5A5F59),
+/** Verde abeto y crema clásica de la marca. */
+val Abeto = Color(0xFF1B4532)
+val Cream = Color(0xFFEEE2CB)
+val Ink = Abeto
+
+fun lightAhorro(accent: AccentColor = AccentColor.TOMATO) = AhorroColors(
+    bg = Cream,
+    surface = Color(0xFFF8F1E4),
+    surface2 = Color(0xFFE5D7BD),
+    border = Color(0x161B4532),
+    text = Color(0xFF13261C),
+    muted = Color(0xFF5C6157),
     accent = accent.deep,
     accentStrong = accent.deep,
     danger = Color(0xFFB0473F),
     isDark = false,
     lime = accent.main,
-    chip = Color(0xFFE2EDD8),
+    onLime = accent.onMain,
+    chip = Color(0xFFE7DCC6),
+    accentOnInk = accent.onDark,
 )
 
-fun darkAhorro(accent: AccentColor = AccentColor.LIME) = AhorroColors(
-    bg = Color(0xFF0B0F0D),
-    surface = Color(0xFF141A17),
-    surface2 = Color(0xFF1D2520),
-    border = Color(0x12FFFFFF),
-    text = Color(0xFFF1F5EF),
-    muted = Color(0xFF9CA79E),
-    accent = accent.main,
-    accentStrong = accent.main,
+fun darkAhorro(accent: AccentColor = AccentColor.TOMATO) = AhorroColors(
+    bg = Color(0xFF0E1F17),
+    surface = Color(0xFF16291F),
+    surface2 = Color(0xFF1F3529),
+    border = Color(0x14F4ECDB),
+    text = Color(0xFFF4ECDB),
+    muted = Color(0xFFA9B7AA),
+    accent = accent.onDark,
+    accentStrong = accent.onDark,
     danger = Color(0xFFF2958A),
     isDark = true,
     lime = accent.main,
-    chip = Color(0xFF1B2A1E),
+    onLime = accent.onMain,
+    chip = Color(0xFF23392C),
+    accentOnInk = accent.onDark,
 )
 
-/** La hoja oscura del detalle: siempre tinta, en modo claro u oscuro. */
-fun inkAhorro(base: AhorroColors) = darkAhorro().copy(
-    bg = Color(0xFF0F1411),
-    surface = Color(0xFF18201B),
-    surface2 = Color(0xFF212B24),
-    accent = base.lime,
-    accentStrong = base.lime,
+/** El verde abeto (30 %): hoja del detalle, contador del inicio y barra de abajo, en modo claro u oscuro. */
+fun inkAhorro(base: AhorroColors) = AhorroColors(
+    bg = Abeto,
+    surface = Color(0xFF22503B),
+    surface2 = Color(0xFF2C5D46),
+    border = Color(0x1AF4ECDB),
+    text = Color(0xFFF4ECDB),
+    muted = Color(0xFFBFCBBE),
+    accent = base.accentOnInk,
+    accentStrong = base.accentOnInk,
+    danger = Color(0xFFFFA89E),
+    isDark = true,
     lime = base.lime,
+    onLime = base.onLime,
+    chip = Color(0xFF2A5843),
+    accentOnInk = base.accentOnInk,
 )
-
-/** Fondo crema de la cabecera del detalle y de la meta compartida. */
-val Cream = Color(0xFFF3EEE5)
-val Ink = Color(0xFF0F1411)
 
 val LightAhorro = lightAhorro()
 val DarkAhorro = darkAhorro()
@@ -228,7 +249,7 @@ private val AppShapes = Shapes(
 )
 
 @Composable
-fun AhorroTheme(mode: ThemeMode = ThemeMode.DARK, accent: Int = 0, font: Int = 0, content: @Composable () -> Unit) {
+fun AhorroTheme(mode: ThemeMode = ThemeMode.LIGHT, accent: Int = 0, font: Int = 0, content: @Composable () -> Unit) {
     val dark = when (mode) {
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
         ThemeMode.LIGHT -> false

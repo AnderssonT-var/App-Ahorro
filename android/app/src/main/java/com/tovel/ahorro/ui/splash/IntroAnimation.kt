@@ -40,8 +40,8 @@ import com.tovel.ahorro.ui.theme.LocalReduceMotion
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 
-private val Lime = Color(0xFF8BC270)
-private val Night = Color(0xFF0B0F0D)
+private val Lime = Color(0xFFEE4129)
+private val Night = Color(0xFF1B4532)
 
 /**
  * Animación al abrir la app (~1,8 s): aparece un círculo lima, cae una moneda, sube «Ahorro»
@@ -116,7 +116,7 @@ fun IntroAnimation(onFinished: () -> Unit) {
                     // Círculo lima que crece con rebote.
                     drawCircle(
                         Brush.radialGradient(
-                            listOf(Color(0xFFB8F08F), Lime, Color(0xFF5DAA43)),
+                            listOf(Color(0xFFFF8F7A), Lime, Color(0xFFC2301C)),
                             center = Offset(r * 0.7f, r * 0.6f),
                             radius = r,
                         ),
@@ -177,7 +177,7 @@ fun IntroAnimation(onFinished: () -> Unit) {
             Spacer(Modifier.height(10.dp))
             Text(
                 stringResource(R.string.about_signature).uppercase(),
-                color = Color(0xFF7E8A80),
+                color = Color(0xFFBFCBBE),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 2.sp,

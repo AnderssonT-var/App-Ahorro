@@ -95,7 +95,7 @@ fun CreamHeader(goal: Goal, currency: AppCurrency, streakDays: Int, onBack: () -
                 stringResource(R.string.action_back),
                 onBack,
                 Modifier.testTag("detail_back"),
-                container = Color(0xFF121512),
+                container = Color(0xFF1B4532),
                 tint = Color.White,
             )
             Spacer(Modifier.weight(1f))
@@ -103,10 +103,10 @@ fun CreamHeader(goal: Goal, currency: AppCurrency, streakDays: Int, onBack: () -
                 Text(
                     stringResource(R.string.detail_archived_tag),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color(0xFFF3EEE5),
+                    color = Color(0xFFEEE2CB),
                     modifier = Modifier.clip(
                         RoundedCornerShape(12.dp),
-                    ).background(Color(0xFF121512)).padding(horizontal = 10.dp, vertical = 5.dp),
+                    ).background(Color(0xFF1B4532)).padding(horizontal = 10.dp, vertical = 5.dp),
                 )
                 Spacer(Modifier.width(8.dp))
             }
@@ -194,7 +194,7 @@ fun RemindersSection(
             }
         }
         TextButton(onClick = onAdd, modifier = Modifier.heightIn(min = 48.dp).testTag("reminder_add")) {
-            Text("+ " + stringResource(R.string.reminders_add), color = colors.lime)
+            Text("+ " + stringResource(R.string.reminders_add), color = colors.accent)
             if (!isPro && goal.reminders.isNotEmpty()) {
                 Spacer(Modifier.width(6.dp))
                 AppIcon(

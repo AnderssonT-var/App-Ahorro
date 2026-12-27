@@ -25,7 +25,7 @@ data class AppSettings(
     val onboardingDone: Boolean = false,
     val currency: AppCurrency = AppCurrency.DEFAULT,
     val currencyChosen: Boolean = false,
-    val themeMode: ThemeMode = ThemeMode.DARK,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
     val biometricEnabled: Boolean = false,
     val remindersEnabled: Boolean = false,
     val reminderDays: Int = 2,
@@ -102,7 +102,7 @@ class SettingsRepository @Inject constructor(
             currency = p[Keys.currency]?.let { AppCurrency.fromCode(it) } ?: AppCurrency.suggestedFor(Locale.getDefault()),
             currencyChosen = p[Keys.currency] != null,
             // Desde 1.0.1 el diseño es oscuro primero: quien nunca eligió tema empieza en oscuro.
-            themeMode = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.DARK,
+            themeMode = p[Keys.theme]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.LIGHT,
             biometricEnabled = p[Keys.biometric] ?: false,
             remindersEnabled = p[Keys.reminders] ?: false,
             reminderDays = p[Keys.reminderDays] ?: 2,
