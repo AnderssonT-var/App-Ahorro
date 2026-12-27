@@ -182,12 +182,6 @@ fun SettingsScreen(
             ) {
                 item {
                     Group(stringResource(R.string.settings_keep_title)) {
-                        Text(
-                            stringResource(R.string.settings_keep_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.muted,
-                            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp),
-                        )
                         SettingRow(
                             R.drawable.ic_account_circle,
                             stringResource(R.string.settings_google),

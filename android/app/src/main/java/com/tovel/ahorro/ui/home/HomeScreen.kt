@@ -174,17 +174,21 @@ fun HomeScreen(
                         modifier = Modifier.testTag(if (state.active.isEmpty()) "empty_create" else "fab_new_goal"),
                     )
                 }
-                if (state.showGoogleCard) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        GoogleCard(
-                            onConnect = viewModel::connectGoogle,
-                            onLater = {
-                                viewModel.hideGoogleCard()
-                                scope.launch { snackbar.showSnackbar(resources.getString(R.string.google_later_hint)) }
-                            },
-                        )
+                val googleCard: androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit = {
+                    if (state.showGoogleCard) {
+                        item(span = { GridItemSpan(maxLineSpan) }) {
+                            GoogleCard(
+                                onConnect = viewModel::connectGoogle,
+                                onLater = {
+                                    viewModel.hideGoogleCard()
+                                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.google_later_hint)) }
+                                },
+                            )
+                        }
                     }
                 }
+                // Sin metas, el respaldo se ofrece arriba; con metas, va después de ellas para no taparlas.
+                if (state.active.isEmpty()) googleCard()
                 if (state.active.isNotEmpty()) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         SectionTitle(
@@ -206,6 +210,7 @@ fun HomeScreen(
                             GridItemSpan(maxLineSpan)
                         }) { FreeLimitHint(onClick = { onOpenPro(ProFeature.UNLIMITED_GOALS.name) }) }
                     }
+                    googleCard()
                 }
                 if (!state.loading && state.sharedAvailable) {
                     item(span = { GridItemSpan(maxLineSpan) }) {
@@ -429,38 +434,33 @@ private fun CreatePill(onClick: () -> Unit, modifier: Modifier = Modifier) {
 @Composable
 private fun GoogleCard(onConnect: () -> Unit, onLater: () -> Unit) {
     val colors = LocalAhorroColors.current
-    Surface(shape = RoundedCornerShape(26.dp), color = colors.surface, modifier = Modifier.fillMaxWidth().testTag("google_card")) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.Top) {
-                Box(Modifier.size(44.dp).clip(CircleShape).background(colors.chip), contentAlignment = Alignment.Center) {
-                    AppIcon(R.drawable.ic_cloud_upload, contentDescription = null, tint = colors.lime, modifier = Modifier.size(22.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.google_card_title), style = MaterialTheme.typography.titleMedium, color = colors.text)
-                    Spacer(Modifier.height(3.dp))
-                    Text(stringResource(R.string.google_card_body), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                }
-                RoundButton(
-                    R.drawable.ic_close,
-                    stringResource(R.string.google_card_later),
-                    onLater,
-                    size = 36.dp,
-                    container = Color.Transparent,
-                    tint = colors.muted,
-                )
+    Surface(shape = RoundedCornerShape(22.dp), color = colors.surface, modifier = Modifier.fillMaxWidth().testTag("google_card")) {
+        Row(Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).clip(CircleShape).background(colors.chip), contentAlignment = Alignment.Center) {
+                AppIcon(R.drawable.ic_cloud_upload, contentDescription = null, tint = colors.lime, modifier = Modifier.size(20.dp))
             }
-            Row(
-                Modifier.fillMaxWidth().heightIn(
-                    min = 52.dp,
-                ).clip(RoundedCornerShape(26.dp)).background(Color.White).clickable(onClick = onConnect).testTag("google_connect"),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.google_card_title), style = MaterialTheme.typography.titleSmall, color = colors.text)
+                Text(stringResource(R.string.google_card_short), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(20.dp)).background(Color.White)
+                    .clickable(onClickLabel = stringResource(R.string.google_card_button), onClick = onConnect)
+                    .padding(horizontal = 14.dp).testTag("google_connect"),
+                contentAlignment = Alignment.Center,
             ) {
-                AppIcon(R.drawable.ic_account_circle, contentDescription = null, tint = Color(0xFF121512), modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.google_card_button), style = MaterialTheme.typography.titleSmall, color = Color(0xFF121512))
+                Text(stringResource(R.string.google_card_connect), style = MaterialTheme.typography.labelLarge, color = Color(0xFF121512))
             }
+            RoundButton(
+                R.drawable.ic_close,
+                stringResource(R.string.google_card_later),
+                onLater,
+                size = 40.dp,
+                container = Color.Transparent,
+                tint = colors.muted,
+            )
         }
     }
 }
@@ -549,23 +549,21 @@ fun GoalCard(goal: GoalSummary, currency: AppCurrency, onClick: () -> Unit, modi
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    stringResource(categoryRes(goal.category)) + " · " +
-                        stringResource(R.string.goal_cells_progress, goal.checkedCells, goal.totalCells),
+                    stringResource(R.string.goal_cells_of, goal.checkedCells, goal.totalCells),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.muted,
                     maxLines = 1,
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    AppIcon(R.drawable.ic_star, contentDescription = null, tint = colors.accent, modifier = Modifier.size(14.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("${goal.percent} %", style = MaterialTheme.typography.labelLarge, color = colors.text)
-                    Text(
-                        "  ·  " + MoneyFormatter.formatCompact(goal.savedCents, currency),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.muted,
-                        maxLines = 1,
-                    )
-                }
+                Text(
+                    stringResource(
+                        R.string.goal_saved_of,
+                        MoneyFormatter.formatCompact(goal.savedCents, currency),
+                        MoneyFormatter.formatCompact(goal.targetCents, currency),
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.text,
+                    maxLines = 1,
+                )
                 Text(
                     if (goal.isCompleted) {
                         stringResource(R.string.goal_done_tag)

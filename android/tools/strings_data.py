@@ -222,14 +222,14 @@ S = [
 ("settings_reminder_days", "Avisarme después de", "Remind me after"),
 ("reminders_permission_denied", "Sin permiso de notificaciones no podemos recordarte.", "Without notification permission we can’t remind you."),
 ("settings_data", "Datos", "Data"),
-("settings_export", "Guardar mis metas", "Save my goals"),
-("settings_import", "Recuperar mis metas", "Restore my goals"),
+("settings_export", "Guardar en un archivo", "Save to a file"),
+("settings_import", "Recuperar desde un archivo", "Restore from a file"),
 ("settings_keep_title", "Tus metas, a salvo", "Your goals, kept safe"),
 ("settings_keep_body", "No necesitas crear una cuenta ni recordar contraseñas. Tus metas viven en este teléfono y así las conservas:", "No account and no password needed. Your goals live on this phone, and this is how you keep them:"),
-("settings_keep_auto", "Copia automática con tu cuenta de Google", "Automatic backup with your Google account"),
-("settings_keep_auto_body", "Android guarda tus metas y te las devuelve si cambias de teléfono. Gratis.", "Android keeps your goals and brings them back if you change phones. Free."),
-("settings_keep_save_body", "Crea una copia en Google Drive, tu correo o una carpeta.", "Make a copy in Google Drive, your email or a folder."),
-("settings_keep_restore_body", "Trae tus metas desde una copia que guardaste antes.", "Bring your goals back from a copy you saved earlier."),
+("settings_keep_auto", "Copia de Android", "Android backup"),
+("settings_keep_auto_body", "Automática y gratis al cambiar de teléfono", "Automatic and free when you switch phones"),
+("settings_keep_save_body", "Una copia que tú guardas donde quieras", "A copy you keep wherever you like"),
+("settings_keep_restore_body", "Trae tus metas de una copia anterior", "Bring back your goals from an earlier copy"),
 ("settings_keep_auto_dialog", "Así funciona la copia automática:\n\n1. Viene con tu teléfono y no cuesta nada.\n2. Revisa que esté activada en Ajustes del teléfono › Google › Copia de seguridad.\n3. Cuando estrenes teléfono, entra con la misma cuenta de Google e instala Ahorro: tus metas vuelven solas.", "How the automatic backup works:\n\n1. It comes with your phone and costs nothing.\n2. Check that it is on in Phone settings › Google › Backup.\n3. When you get a new phone, sign in with the same Google account and install Ahorro: your goals come back on their own."),
 ("settings_keep_open_settings", "Abrir ajustes del teléfono", "Open phone settings"),
 # Metas compartidas
@@ -512,6 +512,11 @@ S = [
 ("shared_of_left", "de %1$s · faltan %2$s", "of %1$s · %2$s to go"),
 ("shared_contribute_pill", "Aportar", "Contribute"),
 ("shared_route_a11y", "Ruta a la meta: %1$d %% recorrido", "Route to the goal: %1$d%% done"),
+("day_today", "Hoy", "Today"),
+("day_yesterday", "Ayer", "Yesterday"),
+("google_card_short", "Respalda tus metas en tu Google Drive.", "Back up your goals to your Google Drive."),
+("google_card_connect", "Conectar", "Connect"),
+("goal_cells_of", "%1$d de %2$d casillas", "%1$d of %2$d boxes"),
 ]
 
 # Plurales: (clave, {cantidad: es}, {cantidad: en})

@@ -681,47 +681,71 @@ fun DepositsSection(goal: Goal, currency: AppCurrency, onSelect: (Deposit) -> Un
         if (goal.deposits.isEmpty()) {
             Text(stringResource(R.string.detail_deposits_empty), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         }
-        list.forEach { deposit ->
+        val today = remember { java.time.LocalDate.now() }
+        list.groupBy { it.date }.forEach { (day, items) ->
+            val total = items.sumOf { it.amountCents }
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable {
-                    onSelect(deposit)
-                }.heightIn(min = 56.dp).padding(vertical = 6.dp)
-                    .testTag("deposit_${deposit.id}"),
+                Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp).testTag("deposit_day_$day"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                val out = deposit.amountCents < 0
-                Box(Modifier.size(40.dp).clip(CircleShape).background(colors.chip), contentAlignment = Alignment.Center) {
-                    AppIcon(
-                        depositIcon(deposit.type),
-                        contentDescription = null,
-                        tint = if (out) colors.danger else colors.lime,
-                        modifier = Modifier.size(18.dp),
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        deposit.note
-                            ?: deposit.cellId?.let { cellNumber[it] }?.let { stringResource(R.string.deposit_cell_n, it) }
-                            ?: stringResource(depositTypeRes(deposit.type)),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(formatDate(deposit.date), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                }
                 Text(
-                    (if (out) "−" else "+") + MoneyFormatter.format(kotlin.math.abs(deposit.amountCents), currency),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = if (out) colors.danger else colors.lime,
+                    when (day) {
+                        today -> stringResource(R.string.day_today)
+                        today.minusDays(1) -> stringResource(R.string.day_yesterday)
+                        else -> formatDate(day)
+                    },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.muted,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    (if (total < 0) "−" else "+") + MoneyFormatter.format(kotlin.math.abs(total), currency),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colors.muted,
                 )
             }
+            items.forEach { deposit -> DepositRow(deposit, cellNumber, currency, onSelect) }
         }
         if (goal.deposits.size > 10) {
             TextButton(onClick = { showAll = !showAll }, modifier = Modifier.heightIn(min = 48.dp)) {
                 Text(stringResource(if (showAll) R.string.detail_show_less else R.string.detail_show_all))
             }
         }
+    }
+}
+
+@Composable
+private fun DepositRow(deposit: Deposit, cellNumber: Map<Long, Int>, currency: AppCurrency, onSelect: (Deposit) -> Unit) {
+    val colors = LocalAhorroColors.current
+    val out = deposit.amountCents < 0
+    val typeLabel = stringResource(depositTypeRes(deposit.type))
+    val title = deposit.note
+        ?: deposit.cellId?.let { cellNumber[it] }?.let { stringResource(R.string.deposit_cell_n, it) }
+        ?: typeLabel
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onSelect(deposit) }
+            .heightIn(min = 52.dp).padding(vertical = 4.dp).testTag("deposit_${deposit.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(38.dp).clip(CircleShape).background(colors.chip), contentAlignment = Alignment.Center) {
+            AppIcon(
+                depositIcon(deposit.type),
+                contentDescription = null,
+                tint = if (out) colors.danger else colors.lime,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (title != typeLabel) {
+                Text(typeLabel, style = MaterialTheme.typography.bodySmall, color = colors.muted, maxLines = 1)
+            }
+        }
+        Text(
+            (if (out) "−" else "+") + MoneyFormatter.format(kotlin.math.abs(deposit.amountCents), currency),
+            style = MaterialTheme.typography.titleSmall,
+            color = if (out) colors.danger else colors.lime,
+        )
     }
 }
