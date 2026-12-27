@@ -484,7 +484,7 @@
     <string name="google_backed_up">Tus metas quedaron respaldadas en Google</string>
     <string name="google_nothing">Todavía no hay un respaldo en esta cuenta</string>
     <string name="google_signed_out">Cerraste sesión. Tus metas siguen en este teléfono.</string>
-    <string name="settings_accent">Color de acento</string>
+    <string name="settings_accent">Tema</string>
     <string name="settings_font">Letra</string>
     <string name="accent_lime">Salvia</string>
     <string name="accent_sky">Cielo</string>
@@ -504,6 +504,12 @@
     <string name="google_card_connect">Conectar</string>
     <string name="goal_cells_of">%1$d de %2$d casillas</string>
     <string name="accent_tomato">Arena</string>
+    <string name="theme_classic">Clásico</string>
+    <string name="theme_sky">Cielo</string>
+    <string name="theme_blue">Azul</string>
+    <string name="theme_lavender">Lavanda</string>
+    <string name="theme_peach">Durazno</string>
+    <string name="theme_rose">Rosa</string>
     <plurals name="shared_notif_many">
         <item quantity="one">%1$d aporte nuevo (%2$s) en «%3$s»</item>
         <item quantity="many">%1$d aportes nuevos (%2$s) en «%3$s»</item>

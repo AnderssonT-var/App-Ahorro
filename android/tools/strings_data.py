@@ -498,7 +498,7 @@ S = [
 ("google_backed_up", "Tus metas quedaron respaldadas en Google", "Your goals are backed up to Google"),
 ("google_nothing", "Todavía no hay un respaldo en esta cuenta", "There's no backup in this account yet"),
 ("google_signed_out", "Cerraste sesión. Tus metas siguen en este teléfono.", "Signed out. Your goals stay on this phone."),
-("settings_accent", "Color de acento", "Accent color"),
+("settings_accent", "Tema", "Theme"),
 ("settings_font", "Letra", "Font"),
 ("accent_lime", "Salvia", "Sage"),
 ("accent_sky", "Cielo", "Sky"),
@@ -518,6 +518,12 @@ S = [
 ("google_card_connect", "Conectar", "Connect"),
 ("goal_cells_of", "%1$d de %2$d casillas", "%1$d of %2$d boxes"),
 ("accent_tomato", "Arena", "Sand"),
+("theme_classic", "Clásico", "Classic"),
+("theme_sky", "Cielo", "Sky"),
+("theme_blue", "Azul", "Blue"),
+("theme_lavender", "Lavanda", "Lavender"),
+("theme_peach", "Durazno", "Peach"),
+("theme_rose", "Rosa", "Rose"),
 ]
 
 # Plurales: (clave, {cantidad: es}, {cantidad: en})

@@ -29,12 +29,12 @@ import com.tovel.ahorro.data.settings.ThemeMode
 import com.tovel.ahorro.domain.GoalTheme
 
 /**
- * Diseño 1.0.3 «natural» (regla 60-30-10 con tonos suaves, como las apps de finanzas líderes):
- * 60 % papel cálido (fondo), 30 % verde pino (contador, hoja del detalle, barra de abajo) y
- * 10 % arena dorada (botón principal, casillas marcadas, anillos).
- * [lime] es el color de acento de relleno; [onLime] el texto sobre él.
- * [accent] es la versión del acento legible como texto sobre el fondo de esta paleta.
- * [accentOnInk] es la versión legible sobre el verde pino (la usa [inkAhorro]).
+ * Diseño 1.0.3 con temas (regla 60-30-10). Cada tema trae su fondo suave (60 %), su color fuerte
+ * para el contador, la hoja del detalle y la barra de abajo ([ink], 30 %) y su acento (10 %) para
+ * botones y casillas. El tema «Clásico» (crema, azul marino y rojo ladrillo) es gratis y va por defecto;
+ * los demás, al estilo de los temas de Google Messages, son de Ahorro Pro.
+ * [lime] es el acento de relleno; [onLime] el texto sobre él; [accent] el acento legible como texto
+ * sobre el fondo de esta paleta; [accentOnInk] el legible sobre [ink].
  */
 @Immutable
 data class AhorroColors(
@@ -48,86 +48,106 @@ data class AhorroColors(
     val accentStrong: Color,
     val danger: Color,
     val isDark: Boolean,
-    val lime: Color = Color(0xFFD8B878),
-    val onLime: Color = Color(0xFF1E2420),
-    val chip: Color = Color(0xFFEAE6DC),
-    val accentOnInk: Color = Color(0xFFD8B878),
+    val lime: Color = Color(0xFFC84B31),
+    val onLime: Color = Color.White,
+    val chip: Color = Color(0xFFF1E5CC),
+    val accentOnInk: Color = Color(0xFFF0A08C),
+    val ink: Color = Color(0xFF2D4263),
 )
 
 /**
- * Colores de acento, todos en tonos naturales. Arena es gratis; los demás son de Ahorro Pro.
- * [main] rellena botones y casillas, [deep] es el tono para texto sobre papel, [onDark] para texto
- * sobre verde pino u oscuro y [onMain] el texto sobre [main]. El orden guarda los índices ya elegidos.
+ * Temas de la app. El nombre del enum se queda como AccentColor para no romper lo guardado
+ * (Ajustes guarda el índice). 0 = Clásico (gratis).
  */
-enum class AccentColor(val main: Color, val deep: Color, val onDark: Color, val onMain: Color) {
-    SAND(Color(0xFFD8B878), Color(0xFF85652A), Color(0xFFDCC08A), Color(0xFF1E2420)),
-    SKY(Color(0xFF8FB3CC), Color(0xFF2F5A78), Color(0xFFA9C5D8), Color(0xFF1E2420)),
-    TANGERINE(Color(0xFFD6946F), Color(0xFF94502E), Color(0xFFE0AA8B), Color(0xFF1E2420)),
-    ORCHID(Color(0xFFCDA1AA), Color(0xFF7D4552), Color(0xFFD9B5BC), Color(0xFF1E2420)),
-    GOLD(Color(0xFFB9C08A), Color(0xFF5C6630), Color(0xFFC8CEA0), Color(0xFF1E2420)),
-    LIME(Color(0xFFA3C293), Color(0xFF3E6B33), Color(0xFFB7D0AA), Color(0xFF1E2420)),
+enum class AccentColor(
+    val bg: Long,
+    val surface: Long,
+    val surface2: Long,
+    val chipColor: Long,
+    val inkColor: Long,
+    val mainColor: Long,
+    val deepColor: Long,
+    val onDarkColor: Long,
+) {
+    CLASSIC(0xFFECDBBA, 0xFFF7EFDF, 0xFFE3CFA6, 0xFFF1E5CC, 0xFF2D4263, 0xFFC84B31, 0xFFA23A22, 0xFFF0A08C),
+    SKY(0xFFE3F2FD, 0xFFF8FCFF, 0xFFD3E8F6, 0xFFDCEEFB, 0xFF0A3546, 0xFF2389AB, 0xFF0F5F7A, 0xFF8FD0E6),
+    BLUE(0xFFEDF0FF, 0xFFFBFBFF, 0xFFDCE1F7, 0xFFE3E7FB, 0xFF232F4E, 0xFF52689A, 0xFF3E5385, 0xFFAEBEE8),
+    LAVENDER(0xFFF6EBFE, 0xFFFDF9FF, 0xFFE9D9F6, 0xFFF0E3FB, 0xFF342347, 0xFF7A57A8, 0xFF63438F, 0xFFCDB2EC),
+    SAGE(0xFFEAF3E0, 0xFFFAFCF7, 0xFFD8E5CB, 0xFFE1EDD5, 0xFF2B3427, 0xFF6F7D64, 0xFF4F5A47, 0xFFC3D1B6),
+    PEACH(0xFFFFEDE6, 0xFFFFFAF7, 0xFFF7D9CC, 0xFFFCE3D8, 0xFF461F0E, 0xFFC2440C, 0xFFA23A08, 0xFFF6AE8E),
+    ROSE(0xFFFDECEF, 0xFFFFF9FA, 0xFFF3D6DC, 0xFFF9E1E6, 0xFF46202C, 0xFFB0475F, 0xFF92384E, 0xFFEEA9B8),
+    GRAPHITE(0xFFEFEFEF, 0xFFFFFFFF, 0xFFDDDDDD, 0xFFE6E6E6, 0xFF202226, 0xFF5A606A, 0xFF3A3F46, 0xFFC4C8CE),
     ;
 
+    val main: Color get() = Color(mainColor)
+    val ink: Color get() = Color(inkColor)
+    val background: Color get() = Color(bg)
+
     companion object {
-        fun of(index: Int): AccentColor = entries.getOrElse(index) { SAND }
+        fun of(index: Int): AccentColor = entries.getOrElse(index) { CLASSIC }
     }
 }
 
-/** Verde pino y papel cálido de la marca. */
-val Abeto = Color(0xFF23443A)
-val Cream = Color(0xFFF4F1EA)
+/** Colores del tema Clásico (imagen de referencia): crema, azul marino, rojo ladrillo y negro. */
+val Abeto = Color(0xFF2D4263)
+val Cream = Color(0xFFECDBBA)
 val Ink = Abeto
 
-fun lightAhorro(accent: AccentColor = AccentColor.SAND) = AhorroColors(
-    bg = Cream,
-    surface = Color(0xFFFFFFFF),
-    surface2 = Color(0xFFEAE6DC),
-    border = Color(0x1423443A),
-    text = Color(0xFF1E2420),
-    muted = Color(0xFF666B63),
-    accent = accent.deep,
-    accentStrong = accent.deep,
+private fun mix(a: Color, b: Color, t: Float) = androidx.compose.ui.graphics.lerp(a, b, t)
+
+fun lightAhorro(accent: AccentColor = AccentColor.CLASSIC) = AhorroColors(
+    bg = Color(accent.bg),
+    surface = Color(accent.surface),
+    surface2 = Color(accent.surface2),
+    border = accent.ink.copy(alpha = 0.10f),
+    text = Color(0xFF191919),
+    muted = mix(Color(0xFF191919), Color(accent.bg), 0.42f),
+    accent = Color(accent.deepColor),
+    accentStrong = Color(accent.deepColor),
     danger = Color(0xFFA6473F),
     isDark = false,
     lime = accent.main,
-    onLime = accent.onMain,
-    chip = Color(0xFFEFEBE2),
-    accentOnInk = accent.onDark,
+    onLime = Color.White,
+    chip = Color(accent.chipColor),
+    accentOnInk = Color(accent.onDarkColor),
+    ink = accent.ink,
 )
 
-fun darkAhorro(accent: AccentColor = AccentColor.SAND) = AhorroColors(
-    bg = Color(0xFF121714),
-    surface = Color(0xFF1A211D),
-    surface2 = Color(0xFF232C27),
-    border = Color(0x14F3EFE6),
-    text = Color(0xFFF3EFE6),
-    muted = Color(0xFFA7AFA8),
-    accent = accent.onDark,
-    accentStrong = accent.onDark,
+fun darkAhorro(accent: AccentColor = AccentColor.CLASSIC) = AhorroColors(
+    bg = mix(accent.ink, Color.Black, 0.78f),
+    surface = mix(accent.ink, Color.Black, 0.64f),
+    surface2 = mix(accent.ink, Color.Black, 0.52f),
+    border = Color(0x14F5F3EF),
+    text = Color(0xFFF5F3EF),
+    muted = Color(0xFFA9ACB0),
+    accent = Color(accent.onDarkColor),
+    accentStrong = Color(accent.onDarkColor),
     danger = Color(0xFFE8998F),
     isDark = true,
     lime = accent.main,
-    onLime = accent.onMain,
-    chip = Color(0xFF26302A),
-    accentOnInk = accent.onDark,
+    onLime = Color.White,
+    chip = mix(accent.ink, Color.Black, 0.45f),
+    accentOnInk = Color(accent.onDarkColor),
+    ink = accent.ink,
 )
 
-/** El verde pino (30 %): hoja del detalle, contador del inicio y barra de abajo, en modo claro u oscuro. */
+/** El color fuerte del tema (30 %): hoja del detalle, contador del inicio y barra de abajo. */
 fun inkAhorro(base: AhorroColors) = AhorroColors(
-    bg = Abeto,
-    surface = Color(0xFF2B4E43),
-    surface2 = Color(0xFF355A4E),
-    border = Color(0x1AF3EFE6),
-    text = Color(0xFFF3EFE6),
-    muted = Color(0xFFBCC8C0),
+    bg = base.ink,
+    surface = mix(base.ink, Color.White, 0.07f),
+    surface2 = mix(base.ink, Color.White, 0.14f),
+    border = Color(0x1AF5F3EF),
+    text = Color(0xFFF5F3EF),
+    muted = mix(base.ink, Color.White, 0.72f),
     accent = base.accentOnInk,
     accentStrong = base.accentOnInk,
     danger = Color(0xFFF0A99F),
     isDark = true,
     lime = base.lime,
     onLime = base.onLime,
-    chip = Color(0xFF31574B),
+    chip = mix(base.ink, Color.White, 0.11f),
     accentOnInk = base.accentOnInk,
+    ink = base.ink,
 )
 
 val LightAhorro = lightAhorro()

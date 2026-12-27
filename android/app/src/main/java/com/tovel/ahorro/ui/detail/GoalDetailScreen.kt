@@ -105,9 +105,7 @@ import com.tovel.ahorro.ui.components.dialogWidth
 import com.tovel.ahorro.ui.components.parseMoney
 import com.tovel.ahorro.ui.components.rememberCoverBitmap
 import com.tovel.ahorro.ui.theme.AccentColor
-import com.tovel.ahorro.ui.theme.Cream
 import com.tovel.ahorro.ui.theme.GoalPalette
-import com.tovel.ahorro.ui.theme.Ink
 import com.tovel.ahorro.ui.theme.LocalAhorroColors
 import com.tovel.ahorro.ui.theme.LocalReduceMotion
 import com.tovel.ahorro.ui.theme.Motion
@@ -201,9 +199,10 @@ fun GoalDetailScreen(
     }
 
     val base = LocalAhorroColors.current
+    val headerBg = lightAhorro(AccentColor.entries.firstOrNull { it.main == base.lime } ?: AccentColor.CLASSIC).bg
     var tab by rememberSaveable { mutableIntStateOf(0) }
     LightStatusBar()
-    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Cream, 0.5f to Cream, 0.5f to Ink, 1f to Ink))) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to headerBg, 0.5f to headerBg, 0.5f to base.ink, 1f to base.ink))) {
         if (goal != null) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().testTag("detail_list"),
@@ -211,7 +210,7 @@ fun GoalDetailScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 item(key = "header") {
-                    ProvideColors(lightAhorro(AccentColor.entries.firstOrNull { it.main == base.lime } ?: AccentColor.SAND)) {
+                    ProvideColors(lightAhorro(AccentColor.entries.firstOrNull { it.main == base.lime } ?: AccentColor.CLASSIC)) {
                         CreamHeader(
                             goal = goal,
                             currency = state.currency,
@@ -224,7 +223,7 @@ fun GoalDetailScreen(
                                         stringResource(R.string.a11y_more_options),
                                         { menuOpen = true },
                                         Modifier.testTag("detail_menu"),
-                                        container = Color(0xFF23443A),
+                                        container = LocalAhorroColors.current.ink,
                                         tint = Color.White,
                                     )
                                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

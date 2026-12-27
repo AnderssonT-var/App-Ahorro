@@ -888,7 +888,7 @@ class ScreenshotTour {
 
     @Test
     fun v2_claro_y_acento() {
-        launch(pro = true, mode = ThemeMode.DARK, accent = 0)
+        launch(pro = true, mode = ThemeMode.LIGHT, accent = 1)
         seed()
         waitTag("goal_card_$goalTrip")
         compose.mainClock.advanceTimeBy(2_000)

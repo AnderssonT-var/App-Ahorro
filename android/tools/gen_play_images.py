@@ -67,8 +67,8 @@ if __name__ == "__main__":
 
 # --- Diseño 1.0.1 (oscuro + lima) ---
 JAKARTA = os.path.join(os.path.dirname(__file__), "..", "app", "src", "main", "res", "font", "plus_jakarta_sans.ttf")
-INK, LIME, ON_LIME = (244, 241, 234), (216, 184, 120), (30, 36, 32)
-ABETO = (35, 68, 58)
+INK, LIME, ON_LIME = (236, 219, 186), (200, 75, 49), (255, 255, 255)
+ABETO = (45, 66, 99)
 
 
 def jakarta(size, weight):
@@ -84,7 +84,7 @@ def feature_v2(lang):
     glow = Image.new("L", (w, h), 0)
     gd = ImageDraw.Draw(glow)
     for r in range(60, 0, -1):
-        a = int(55 * (1 - r / 60) ** 2)
+        a = int(40 * (1 - r / 60) ** 2)
         gd.ellipse([760 * S - r * 7 * S, 250 * S - r * 6 * S, 760 * S + r * 7 * S, 250 * S + r * 6 * S], fill=a)
     img.paste(Image.new("RGB", (w, h), LIME), (0, 0), glow)
     d = ImageDraw.Draw(img)
@@ -110,9 +110,9 @@ def feature_v2(lang):
         "en": ("Save one box at a time", "52 weeks · 100 envelopes · 365 days"),
     }[lang]
     d.text((70 * S, 120 * S), "Ahorro", font=jakarta(104 * S, 800), fill=ABETO)
-    d.text((74 * S, 262 * S), texts[0], font=jakarta(34 * S, 700), fill=(133, 101, 42))
-    d.text((74 * S, 318 * S), texts[1], font=jakarta(24 * S, 500), fill=(102, 107, 99))
-    d.text((74 * S, 420 * S), "Desarrollado por A.T.", font=jakarta(18 * S, 500), fill=(102, 107, 99))
+    d.text((74 * S, 262 * S), texts[0], font=jakarta(34 * S, 700), fill=(162, 58, 34))
+    d.text((74 * S, 318 * S), texts[1], font=jakarta(24 * S, 500), fill=(25, 25, 25))
+    d.text((74 * S, 420 * S), "Desarrollado por A.T.", font=jakarta(18 * S, 500), fill=(25, 25, 25))
     img.resize((1024, 500), Image.LANCZOS).save(os.path.join(OUT, f"grafico-destacado-1024x500-{lang}.png"))
 
 

@@ -705,12 +705,14 @@ private fun AppearanceRow(accent: Int, font: Int, isPro: Boolean, onAccent: (Int
     val colors = LocalAhorroColors.current
     val accentNames =
         listOf(
-            R.string.accent_tomato,
-            R.string.accent_sky,
-            R.string.accent_tangerine,
-            R.string.accent_orchid,
-            R.string.accent_gold,
-            R.string.accent_lime,
+            R.string.theme_classic,
+            R.string.theme_sky,
+            R.string.theme_blue,
+            R.string.theme_lavender,
+            R.string.theme_sage,
+            R.string.theme_peach,
+            R.string.theme_rose,
+            R.string.theme_graphite,
         )
     val fontNames = listOf(R.string.font_modern, R.string.font_rounded, R.string.font_editorial)
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).testTag("settings_appearance")) {
@@ -724,48 +726,21 @@ private fun AppearanceRow(accent: Int, font: Int, isPro: Boolean, onAccent: (Int
             if (!isPro) Text("Pro", style = MaterialTheme.typography.labelMedium, color = colors.muted)
         }
         Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        androidx.compose.foundation.layout.FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            maxItemsInEachRow = 4,
+        ) {
             com.tovel.ahorro.ui.theme.AccentColor.entries.forEachIndexed { i, a ->
                 val label = stringResource(accentNames[i])
-                Box(
-                    Modifier.size(42.dp).clip(androidx.compose.foundation.shape.CircleShape).background(a.main)
-                        .then(
-                            if (accent ==
-                                i
-                            ) {
-                                Modifier.border(3.dp, colors.text, androidx.compose.foundation.shape.CircleShape)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .clickable(onClickLabel = label) { onAccent(i) }
-                        .semantics {
-                            contentDescription = label
-                            selected = accent == i
-                        }
-                        .testTag("accent_$i"),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (accent ==
-                        i
-                    ) {
-                        AppIcon(
-                            R.drawable.ic_check,
-                            contentDescription = null,
-                            tint = com.tovel.ahorro.ui.theme.AccentColor.of(i).onMain,
-                            modifier = Modifier.size(20.dp),
-                        )
-                    } else if (i > 0 &&
-                        !isPro
-                    ) {
-                        AppIcon(
-                            R.drawable.ic_lock,
-                            contentDescription = null,
-                            tint = androidx.compose.ui.graphics.Color(0x990B0F0D),
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
+                ThemeTile(
+                    theme = a,
+                    label = label,
+                    selected = accent == i,
+                    locked = i > 0 && !isPro,
+                    onClick = { onAccent(i) },
+                    modifier = Modifier.testTag("accent_$i"),
+                )
             }
         }
         Spacer(Modifier.height(14.dp))
@@ -804,5 +779,69 @@ private fun AppearanceRow(accent: Int, font: Int, isPro: Boolean, onAccent: (Int
                 }
             }
         }
+    }
+}
+
+/** Miniatura de un tema, al estilo del selector de Google Messages: fondo suave y dos burbujas. */
+@Composable
+private fun ThemeTile(
+    theme: com.tovel.ahorro.ui.theme.AccentColor,
+    label: String,
+    selected: Boolean,
+    locked: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = LocalAhorroColors.current
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp)
+    Column(modifier.width(64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.size(width = 64.dp, height = 88.dp).clip(shape).background(theme.background)
+                .then(if (selected) Modifier.border(2.5.dp, colors.text, shape) else Modifier)
+                .clickable(onClickLabel = label, onClick = onClick)
+                .semantics {
+                    contentDescription = label
+                    this.selected = selected
+                },
+        ) {
+            Box(
+                Modifier.padding(start = 8.dp, top = 14.dp).size(width = 34.dp, height = 12.dp)
+                    .clip(
+                        androidx.compose.foundation.shape.RoundedCornerShape(6.dp),
+                    ).background(androidx.compose.ui.graphics.Color(theme.surface)),
+            )
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 32.dp).size(width = 34.dp, height = 12.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
+                    .background(
+                        androidx.compose.ui.graphics.Brush.linearGradient(
+                            listOf(
+                                androidx.compose.ui.graphics.lerp(theme.main, androidx.compose.ui.graphics.Color.White, 0.15f),
+                                theme.main,
+                            ),
+                        ),
+                    ),
+            )
+            Box(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).size(width = 44.dp, height = 10.dp)
+                    .clip(androidx.compose.foundation.shape.RoundedCornerShape(5.dp)).background(theme.ink),
+            )
+            if (selected || locked) {
+                Box(
+                    Modifier.align(Alignment.Center).size(26.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.92f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AppIcon(
+                        if (selected) R.drawable.ic_check else R.drawable.ic_lock,
+                        contentDescription = null,
+                        tint = androidx.compose.ui.graphics.Color(0xFF191919),
+                        modifier = Modifier.size(if (selected) 16.dp else 13.dp),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = colors.muted, maxLines = 1)
     }
 }
