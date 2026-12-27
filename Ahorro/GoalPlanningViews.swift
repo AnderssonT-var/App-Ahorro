@@ -113,9 +113,9 @@ struct GoalDeadlinePaceCard: View {
             Button(action: onEdit) {
                 Image(systemName: "pencil")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                    .foregroundColor(Color.accentStrong)
                     .frame(width: 32, height: 32)
-                    .background(goal.resolvedGoalTheme.tint.opacity(0.14))
+                    .background(Color.accentC.opacity(0.14))
                     .clipShape(Circle())
             }
             .buttonStyle(.plain)
@@ -144,9 +144,9 @@ struct GoalDeadlinePaceCard: View {
                 HStack(spacing: 10) {
                     Image(systemName: "chart.line.uptrend.xyaxis")
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                        .foregroundColor(Color.accentStrong)
                         .frame(width: 32, height: 32)
-                        .background(goal.resolvedGoalTheme.tint.opacity(0.14))
+                        .background(Color.accentC.opacity(0.14))
                         .clipShape(RoundedRectangle(cornerRadius: 10))
 
                     VStack(alignment: .leading, spacing: 2) {
@@ -166,7 +166,7 @@ struct GoalDeadlinePaceCard: View {
             } else {
                 Label("¡Meta completada!", systemImage: "checkmark.circle.fill")
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                    .foregroundColor(Color.accentStrong)
             }
         }
     }
@@ -175,9 +175,9 @@ struct GoalDeadlinePaceCard: View {
         HStack(spacing: 11) {
             Image(systemName: "calendar.badge.plus")
                 .font(.system(size: 16, weight: .semibold))
-                .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                .foregroundColor(Color.accentStrong)
                 .frame(width: 35, height: 35)
-                .background(goal.resolvedGoalTheme.tint.opacity(0.14))
+                .background(Color.accentC.opacity(0.14))
                 .clipShape(RoundedRectangle(cornerRadius: 11))
             VStack(alignment: .leading, spacing: 2) {
                 Text("Sin fecha límite")
@@ -203,16 +203,16 @@ struct GoalDeadlinePaceCard: View {
             background = Color.dangerC.opacity(0.13)
         case 0:
             label = "Hoy"
-            foreground = goal.resolvedGoalTheme.deepTint
-            background = goal.resolvedGoalTheme.tint.opacity(0.16)
+            foreground = Color.accentStrong
+            background = Color.accentC.opacity(0.16)
         case 1:
             label = "1 día"
-            foreground = goal.resolvedGoalTheme.deepTint
-            background = goal.resolvedGoalTheme.tint.opacity(0.16)
+            foreground = Color.accentStrong
+            background = Color.accentC.opacity(0.16)
         default:
             label = "\(days) días"
-            foreground = goal.resolvedGoalTheme.deepTint
-            background = goal.resolvedGoalTheme.tint.opacity(0.16)
+            foreground = Color.accentStrong
+            background = Color.accentC.opacity(0.16)
         }
 
         return Text(label)
@@ -244,7 +244,7 @@ struct DeadlineEditorSheet: View {
             Form {
                 Section("Fecha objetivo") {
                     Toggle("Usar fecha límite", isOn: $usesDeadline)
-                        .tint(goal.resolvedGoalTheme.tint)
+                        .tint(Color.accentC)
 
                     if usesDeadline {
                         DatePicker(
@@ -334,7 +334,7 @@ struct RecurringDepositEditorSheet: View {
 
                     if isEditing {
                         Toggle("Regla activa", isOn: $isEnabled)
-                            .tint(goal.resolvedGoalTheme.tint)
+                            .tint(Color.accentC)
                     }
                 }
 
@@ -438,9 +438,9 @@ struct RecurringDepositsSection: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.system(size: 13, weight: .bold))
-                        .foregroundColor(Color(hex: "15170F"))
+                        .foregroundColor(Color.onAccent)
                         .frame(width: 32, height: 32)
-                        .background(goal.resolvedGoalTheme.tint)
+                        .background(Color.accentC)
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -467,6 +467,7 @@ struct RecurringDepositsSection: View {
         }
         .sheet(isPresented: $showingEditor, onDismiss: { editingRule = nil }) {
             RecurringDepositEditorSheet(goal: goal, recurring: editingRule)
+                .restoringOuterColorScheme()
         }
         .confirmationDialog(
             "¿Eliminar ahorro programado?",
@@ -494,9 +495,9 @@ struct RecurringDepositsSection: View {
         HStack(spacing: 11) {
             Image(systemName: "arrow.triangle.2.circlepath")
                 .font(.system(size: 15, weight: .semibold))
-                .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                .foregroundColor(Color.accentStrong)
                 .frame(width: 34, height: 34)
-                .background(goal.resolvedGoalTheme.tint.opacity(0.14))
+                .background(Color.accentC.opacity(0.14))
                 .clipShape(RoundedRectangle(cornerRadius: 10))
             Text("Crea un aporte semanal, quincenal o mensual para no olvidarte de ahorrar.")
                 .font(.footnote)
@@ -530,9 +531,9 @@ private struct GoalRecurringRuleRow: View {
         HStack(alignment: .top, spacing: 11) {
             Image(systemName: "arrow.triangle.2.circlepath")
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                .foregroundColor(Color.accentStrong)
                 .frame(width: 34, height: 34)
-                .background(goal.resolvedGoalTheme.tint.opacity(0.14))
+                .background(Color.accentC.opacity(0.14))
                 .clipShape(RoundedRectangle(cornerRadius: 10))
 
             VStack(alignment: .leading, spacing: 3) {
@@ -565,7 +566,7 @@ private struct GoalRecurringRuleRow: View {
                     )
                 )
                 .labelsHidden()
-                .tint(goal.resolvedGoalTheme.tint)
+                .tint(Color.accentC)
                 .accessibilityLabel("Activar \(rule.frequency.title.lowercased())")
 
                 HStack(spacing: 14) {
@@ -698,7 +699,7 @@ struct EditManualDepositSheet: View {
                 .multilineTextAlignment(.center)
             Button("Cerrar") { dismiss() }
                 .buttonStyle(.bordered)
-                .tint(goal.resolvedGoalTheme.tint)
+                .tint(Color.accentC)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(28)

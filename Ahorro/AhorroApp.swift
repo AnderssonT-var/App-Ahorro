@@ -25,40 +25,7 @@ extension Color {
         )
     }
 
-    private static func adaptive(light: String, dark: String) -> Color {
-        Color(uiColor: UIColor { traits in
-            UIColor(hex: traits.userInterfaceStyle == .dark ? dark : light)
-        })
-    }
-
-    static let bg = adaptive(light: "F5F6F8", dark: "131313")
-    static let surface = adaptive(light: "FFFFFF", dark: "1B1B1A")
-    static let surface2 = adaptive(light: "ECEFF2", dark: "232322")
-    static let borderC = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark
-            ? .white.withAlphaComponent(0.09)
-            : .black.withAlphaComponent(0.08)
-    })
-    static let textC = adaptive(light: "1B1C1D", dark: "EDEDEA")
-    static let mutedC = adaptive(light: "74777B", dark: "98978F")
-    static let mutedC2 = adaptive(light: "8C9095", dark: "6F6E67")
-    static let accentC = adaptive(light: "5E7056", dark: "9CA890")
-    static let accentStrong = adaptive(light: "4D6246", dark: "B7C2AC")
-    static let dangerC = adaptive(light: "B6534D", dark: "B37067")
-}
-
-private extension UIColor {
-    convenience init(hex: String) {
-        let scanner = Scanner(string: hex.trimmingCharacters(in: CharacterSet(charactersIn: "#")))
-        var rgb: UInt64 = 0
-        scanner.scanHexInt64(&rgb)
-        self.init(
-            red: CGFloat((rgb & 0xFF0000) >> 16) / 255,
-            green: CGFloat((rgb & 0x00FF00) >> 8) / 255,
-            blue: CGFloat(rgb & 0x0000FF) / 255,
-            alpha: 1
-        )
-    }
+    // Los colores de la app viven en AppTheme.swift (temas como en Android).
 }
 
 // MARK: - Modelos y generador
@@ -1030,6 +997,8 @@ private struct AppSecurityRoot: View {
     var body: some View {
         ZStack {
             ContentView()
+                // Al cambiar de tema se vuelve a dibujar todo con los colores nuevos.
+                .id(settings.theme)
                 .allowsHitTesting(!settings.isAppLocked)
                 .accessibilityHidden(settings.isAppLocked)
 
@@ -1040,6 +1009,10 @@ private struct AppSecurityRoot: View {
             }
         }
         .animation(.easeInOut(duration: 0.2), value: settings.isAppLocked)
+        .sheet(isPresented: $settings.isSettingsPresented) {
+            SettingsView()
+                .id(settings.theme)
+        }
         .onAppear {
             store.processDueRecurringDeposits()
             store.processPendingWidgetAction()
@@ -1100,14 +1073,14 @@ private struct FaceIDLockView: View {
                     HStack(spacing: 8) {
                         if settings.isAuthenticating {
                             ProgressView()
-                                .tint(Color(hex: "15170F"))
+                                .tint(Color.onAccent)
                         } else {
                             Image(systemName: "faceid")
                         }
                         Text(settings.isAuthenticating ? "Verificando…" : "Desbloquear con \(settings.biometricDisplayName)")
                     }
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
-                    .foregroundColor(Color(hex: "15170F"))
+                    .foregroundColor(Color.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 14)
                     .background(Color.accentC)
@@ -1134,7 +1107,6 @@ struct ContentView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var settings: AppSettings
     @State private var showingNewGoal = false
-    @State private var showingSettings = false
 
     private var totalSaved: Double { store.goals.reduce(0) { $0 + $1.saved } }
     private var totalTarget: Double { store.goals.reduce(0) { $0 + $1.target } }
@@ -1142,80 +1114,184 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 18) {
+                    header
+                    LiveCounterCard(saved: totalSaved, target: totalTarget, goalCount: store.goals.count)
+                    newGoalButton
                     if store.goals.isEmpty {
                         emptyState
                     } else {
-                        totalsCard
-                        Text("TUS METAS")
-                            .font(.caption).tracking(1.1).foregroundColor(.mutedC)
-                            .padding(.horizontal, 4)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Mis metas")
+                                .font(.system(size: 20, weight: .bold, design: .rounded))
+                                .foregroundColor(.textC)
+                            Spacer()
+                            Text("\(store.goals.count) meta\(store.goals.count == 1 ? "" : "s")")
+                                .font(.system(size: 13, design: .rounded))
+                                .foregroundColor(.mutedC)
+                        }
+                        .padding(.horizontal, 4)
+                        .padding(.top, 4)
                         ForEach(store.goals) { goal in
                             NavigationLink(value: goal.id) { GoalCard(goal: goal) }
                                 .buttonStyle(.plain)
                         }
                     }
+                    Text("Desarrollado por A.T.")
+                        .font(.system(size: 12, design: .rounded))
+                        .foregroundColor(.mutedC2)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 8)
                 }
-                .padding(20)
-                .padding(.bottom, 90)
+                .padding(.horizontal, 18)
+                .padding(.top, 8)
+                .padding(.bottom, 40)
             }
-            .background(Color.bg)
-            .navigationTitle("Ahorro")
-            .toolbar {
-                ToolbarItem(placement: .navigationBarTrailing) {
-                    Button { showingSettings = true } label: {
-                        Image(systemName: "gearshape.fill")
-                    }
-                    .accessibilityLabel("Ajustes")
-                }
-            }
+            .background(Color.bg.ignoresSafeArea())
+            .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: UUID.self) { id in
                 if let goal = store.goals.first(where: { $0.id == id }) { GoalDetailView(goalID: goal.id) }
             }
-            .overlay(alignment: .bottomTrailing) {
-                Button { showingNewGoal = true } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundColor(Color(hex: "15170F"))
-                        .frame(width: 56, height: 56)
-                        .background(Color.accentC)
-                        .clipShape(RoundedRectangle(cornerRadius: 17))
-                        .shadow(color: .black.opacity(0.4), radius: 16, y: 8)
-                }
-                .padding(20)
-            }
             .sheet(isPresented: $showingNewGoal) { NewGoalSheet() }
-            .sheet(isPresented: $showingSettings) { SettingsView() }
         }
-        .tint(.accentC)
+        .tint(.accentStrong)
     }
 
-    private var totalsCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("AHORRADO EN TOTAL").font(.caption).tracking(1.1).foregroundColor(.mutedC)
-            Text(fmt(totalSaved, currency: settings.currency)).font(.system(size: 34, weight: .semibold, design: .rounded))
-            Text("de \(fmt(totalTarget, currency: settings.currency)) entre \(store.goals.count) meta\(store.goals.count == 1 ? "" : "s")")
-                .font(.footnote).foregroundColor(.mutedC)
+    private var header: some View {
+        HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Ahorro")
+                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .foregroundColor(.textC)
+                Text("de a poquito")
+                    .font(.system(size: 30, weight: .bold, design: .rounded))
+                    .foregroundColor(.accentStrong)
+            }
+            Spacer()
+            Button { settings.isSettingsPresented = true } label: {
+                Image(systemName: "gearshape")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundColor(.textC)
+                    .frame(width: 46, height: 46)
+                    .background(Color.chipC)
+                    .clipShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Ajustes")
         }
-        .padding(20)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.borderC))
+        .padding(.horizontal, 2)
+    }
+
+    private var newGoalButton: some View {
+        Button { showingNewGoal = true } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "plus")
+                    .font(.system(size: 18, weight: .medium))
+                    .foregroundColor(.textC)
+                Text("Crear una meta nueva")
+                    .font(.system(size: 17, weight: .medium, design: .rounded))
+                    .foregroundColor(.textC)
+                Spacer()
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 15, weight: .bold))
+                    .foregroundColor(Color(uiColor: AppTheme.current.palette(dark: true).accentStrong))
+                    .frame(width: 42, height: 42)
+                    .background(Color.inkC)
+                    .clipShape(Circle())
+            }
+            .padding(.leading, 20)
+            .padding(.trailing, 8)
+            .padding(.vertical, 8)
+            .background(Color.surface)
+            .clipShape(Capsule())
+            .overlay(Capsule().stroke(Color.borderC))
+        }
+        .buttonStyle(.plain)
     }
 
     private var emptyState: some View {
         VStack(spacing: 10) {
-            Image(systemName: "plus.square.dashed")
-                .font(.system(size: 22)).foregroundColor(.accentStrong)
-                .frame(width: 44, height: 44).background(Color.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-            Text("Aún no tienes metas").font(.headline)
-            Text("Crea tu primera tabla de ahorro y empieza\na registrar cada monto que guardes.")
+            Image(systemName: "square.grid.3x3.square")
+                .font(.system(size: 24)).foregroundColor(.accentStrong)
+                .frame(width: 52, height: 52).background(Color.chipC)
+                .clipShape(RoundedRectangle(cornerRadius: 16))
+            Text("Aún no tienes metas")
+                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                .foregroundColor(.textC)
+            Text("Crea tu primera tabla de ahorro y marca\ncada casilla cuando guardes ese monto.")
                 .font(.footnote).foregroundColor(.mutedC).multilineTextAlignment(.center)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 80)
+        .padding(.top, 36)
+    }
+}
+
+/// Contador grande del inicio, en el color fuerte del tema (como en Android).
+struct LiveCounterCard: View {
+    @EnvironmentObject private var settings: AppSettings
+    let saved: Double
+    let target: Double
+    let goalCount: Int
+
+    private var progress: Double { target > 0 ? min(1, saved / target) : 0 }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top) {
+                HStack(spacing: 8) {
+                    Circle().fill(Color.accentC).frame(width: 7, height: 7)
+                    Text("TU AHORRO, EN VIVO")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .tracking(1.3)
+                        .foregroundColor(.mutedC)
+                }
+                .padding(.top, 4)
+                Spacer()
+                CoinView()
+            }
+            Text(fmt(saved, currency: settings.currency))
+                .font(.system(size: 46, weight: .bold, design: .rounded))
+                .foregroundColor(.textC)
+                .minimumScaleFactor(0.6)
+                .lineLimit(1)
+                .contentTransition(.numericText())
+                .padding(.top, -16)
+            Text(goalCount == 0
+                 ? "Crea una meta para empezar a contar"
+                 : "de \(fmt(target, currency: settings.currency)) entre \(goalCount) meta\(goalCount == 1 ? "" : "s")")
+                .font(.system(size: 15, design: .rounded))
+                .foregroundColor(.mutedC)
+            ProgressBar(progress: progress, tint: .accentC, track: .surface2)
+                .padding(.top, 6)
+            HStack {
+                Text("\(Int((progress * 100).rounded())) % de tus metas")
+                Spacer()
+                Text("Faltan \(fmt(max(0, target - saved), currency: settings.currency)) en total")
+            }
+            .font(.system(size: 13, weight: .medium, design: .rounded))
+            .foregroundColor(.mutedC)
+        }
+        .padding(20)
+        .background(Color.inkC)
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .inkSurface()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Moneda dorada decorativa del contador.
+private struct CoinView: View {
+    var body: some View {
+        ZStack {
+            Circle()
+                .fill(LinearGradient(colors: [Color(hex: "F6CF5B"), Color(hex: "E0A92E")],
+                                     startPoint: .topLeading, endPoint: .bottomTrailing))
+            Circle()
+                .stroke(Color(hex: "B9831C").opacity(0.55), lineWidth: 2)
+                .padding(7)
+        }
+        .frame(width: 54, height: 54)
+        .accessibilityHidden(true)
     }
 }
 
@@ -1223,46 +1299,94 @@ struct GoalCard: View {
     @EnvironmentObject private var settings: AppSettings
     let goal: Goal
 
+    private var totalCells: Int { goal.activeCellIndices.count }
+    private var doneCells: Int { max(0, totalCells - goal.pendingCellCount) }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                GoalIdentityBadge(goal: goal, size: 38)
+        HStack(spacing: 14) {
+            GoalThumbnail(goal: goal, size: 76)
+            VStack(alignment: .leading, spacing: 3) {
                 Text(goal.name)
                     .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .foregroundColor(.textC)
                     .lineLimit(1)
-                Spacer()
-                Text("\(Int(goal.progress * 100))%")
+                Text("\(doneCells) de \(totalCells) casillas")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundColor(.mutedC)
+                Text("\(fmt(goal.saved, currency: settings.currency)) de \(fmt(goal.target, currency: settings.currency))")
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundColor(.textC)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                Text(goal.remaining > 0 ? "Faltan \(fmt(goal.remaining, currency: settings.currency))" : "¡Meta cumplida!")
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                    .foregroundColor(.accentStrong)
             }
-            ProgressBar(progress: goal.progress, tint: goal.resolvedGoalTheme.tint)
-            HStack {
-                HStack(spacing: 0) {
-                    Text("Ahorrado ").foregroundColor(.mutedC)
-                    Text(fmt(goal.saved, currency: settings.currency)).foregroundColor(.textC).fontWeight(.semibold)
-                }
-                Spacer()
-                HStack(spacing: 0) {
-                    Text("Meta ").foregroundColor(.mutedC)
-                    Text(fmt(goal.target, currency: settings.currency)).foregroundColor(.textC).fontWeight(.semibold)
-                }
-            }
-            .font(.system(size: 12.5, design: .rounded))
+            Spacer(minLength: 4)
+            ProgressRing(progress: goal.progress, size: 52)
         }
-        .padding(18).background(Color.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.borderC))
+        .padding(12)
+        .padding(.trailing, 6)
+        .background(Color.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.borderC))
+    }
+}
+
+/// Miniatura cuadrada de la portada de una meta.
+struct GoalThumbnail: View {
+    let goal: Goal
+    var size: CGFloat = 76
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size * 0.22)
+                .fill(goal.resolvedGoalTheme.gradient)
+            if let image = goal.resolvedGoalCoverImage {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Image(systemName: goal.resolvedGoalIconName)
+                    .font(.system(size: size * 0.38, weight: .semibold))
+                    .foregroundColor(.white)
+            }
+        }
+        .frame(width: size, height: size)
+        .clipShape(RoundedRectangle(cornerRadius: size * 0.22))
+        .accessibilityHidden(true)
+    }
+}
+
+/// Anillo de avance con el porcentaje al centro.
+struct ProgressRing: View {
+    let progress: Double
+    var size: CGFloat = 52
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(Color.chipC, lineWidth: 5)
+            Circle()
+                .trim(from: 0, to: min(max(progress, 0), 1))
+                .stroke(Color.accentC, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+            Text("\(Int((progress * 100).rounded()))%")
+                .font(.system(size: size * 0.23, weight: .semibold, design: .rounded))
+                .foregroundColor(.textC)
+        }
+        .frame(width: size, height: size)
     }
 }
 
 struct ProgressBar: View {
     let progress: Double
     var tint: Color = .accentC
+    var track: Color = .borderC
 
     var body: some View {
         GeometryReader { geometry in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.borderC)
+                Capsule().fill(track)
                 Capsule().fill(tint).frame(width: geometry.size.width * min(max(progress, 0), 1))
             }
         }
@@ -1272,13 +1396,22 @@ struct ProgressBar: View {
 
 // MARK: - Detalle de meta
 
+enum GoalDetailTab: String, CaseIterable, Identifiable {
+    case cells = "Casillas"
+    case progress = "Avance"
+    case plan = "Plan"
+    case history = "Historial"
+
+    var id: String { rawValue }
+}
+
 struct GoalDetailView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var settings: AppSettings
     let goalID: UUID
+    @State private var tab: GoalDetailTab = .cells
     @State private var showingDeposit = false
     @State private var showingRename = false
-    @State private var showingHistory = false
     @State private var showingAllCells = false
     @State private var showingResetConfirmation = false
     @State private var showingDeleteConfirmation = false
@@ -1290,7 +1423,7 @@ struct GoalDetailView: View {
     @State private var pdfReport: PDFReport?
     @State private var exportError: String?
 
-    private let compactCellLimit = 16
+    private let compactCellLimit = 24
 
     private var goal: Goal? { store.goals.first { $0.id == goalID } }
 
@@ -1298,89 +1431,24 @@ struct GoalDetailView: View {
         Group {
             if let goal {
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        GoalCoverView(goal: goal)
-                        progressCard(goal)
-                        GoalMilestonesCard(goal: goal)
-                        GoalDeadlinePaceCard(goal: goal) {
-                            showingDeadlineEditor = true
-                        }
-                        GoalProgressChart(goal: goal)
+                    VStack(alignment: .leading, spacing: 0) {
+                        header(goal)
+                            .padding(.horizontal, 20)
+                            .padding(.bottom, 22)
 
-                        QuickDepositRow(goal: goal)
-
-                        Button { showingDeposit = true } label: {
-                            Text("Registrar depósito")
-                                .font(.system(size: 14, weight: .semibold))
-                                .foregroundColor(Color(hex: "15170F"))
-                                .frame(maxWidth: .infinity).padding(13)
-                                .background(Color.accentC)
-                                .clipShape(RoundedRectangle(cornerRadius: 13))
-                        }
-
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: 4), spacing: 9) {
-                            ForEach(visibleCellIndices(for: goal), id: \.self) { index in
-                                CellView(
-                                    amount: goal.amounts[index],
-                                    done: goal.isCellDone(index),
-                                    tint: goal.resolvedGoalTheme.tint
-                                ) {
-                                    withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
-                                        store.toggleCell(goal, index: index)
-                                    }
-                                }
-                            }
-                        }
-
-                        if goal.activeCellIndices.count > compactCellLimit {
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.25)) {
-                                    showingAllCells.toggle()
-                                }
-                            } label: {
-                                HStack(spacing: 8) {
-                                    Text(cellToggleTitle(for: goal))
-                                        .font(.system(size: 14, weight: .semibold, design: .rounded))
-                                    Image(systemName: showingAllCells ? "chevron.up" : "chevron.down")
-                                        .font(.system(size: 12, weight: .bold))
-                                }
-                                .foregroundColor(.accentStrong)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(Color.surface2)
-                                .clipShape(RoundedRectangle(cornerRadius: 13))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(showingAllCells ? "Mostrar solo cuatro filas" : "Ver más casillas")
-                        }
-
-                        SavingsSimulatorCard(goal: goal)
-                        SavingsCalendarView(goal: goal)
-                        RecurringDepositsSection(goal: goal)
-
-                        Button { withAnimation { showingHistory.toggle() } } label: {
-                            HStack {
-                                Text("HISTORIAL DE MOVIMIENTOS").font(.caption).tracking(1.1).foregroundColor(.mutedC)
-                                Spacer()
-                                Image(systemName: showingHistory ? "minus" : "plus").foregroundColor(.textC)
-                            }
-                        }
-                        .padding(.top, 6)
-
-                        if showingHistory { historyList(goal) }
-
-                        HStack(spacing: 10) {
-                            Button("Reiniciar progreso") { showingResetConfirmation = true }
-                                .buttonStyle(.bordered).tint(.surface).foregroundColor(.textC)
-                            Button("Eliminar meta", role: .destructive) { showingDeleteConfirmation = true }
-                                .buttonStyle(.bordered).tint(.dangerC)
-                        }
-                        .padding(.top, 10)
+                        inkSheet(goal)
                     }
-                    .padding(20).padding(.bottom, 60)
                 }
-                .background(Color.bg)
+                .background {
+                    VStack(spacing: 0) {
+                        Color.bg
+                        Color.inkC
+                    }
+                    .ignoresSafeArea()
+                }
+                .overlay(alignment: .bottom) { markNextBar(goal) }
                 .navigationTitle(goal.name)
+                .navigationBarTitleDisplayMode(.large)
                 .toolbar {
                     ToolbarItemGroup(placement: .navigationBarTrailing) {
                         Button { export(goal) } label: { Image(systemName: "doc.richtext") }
@@ -1399,6 +1467,13 @@ struct GoalDetailView: View {
                             }
                             Button { showingAppearanceEditor = true } label: {
                                 Label("Personalizar meta", systemImage: "paintpalette")
+                            }
+                            Divider()
+                            Button { showingResetConfirmation = true } label: {
+                                Label("Reiniciar progreso", systemImage: "arrow.counterclockwise")
+                            }
+                            Button(role: .destructive) { showingDeleteConfirmation = true } label: {
+                                Label("Eliminar meta", systemImage: "trash")
                             }
                         } label: {
                             Image(systemName: "ellipsis.circle")
@@ -1445,34 +1520,222 @@ struct GoalDetailView: View {
         }
     }
 
-    private func progressCard(_ goal: Goal) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(fmt(goal.saved, currency: settings.currency)).font(.system(size: 28, weight: .bold, design: .rounded)).foregroundColor(goal.resolvedGoalTheme.deepTint)
-                Spacer()
-                Text("de \(fmt(goal.target, currency: settings.currency))").font(.system(size: 13.5, design: .rounded)).foregroundColor(.mutedC)
-            }
-            ProgressBar(progress: goal.progress, tint: goal.resolvedGoalTheme.tint)
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("FALTA POR AHORRAR")
-                        .font(.caption2.weight(.semibold))
-                        .tracking(0.8)
-                        .foregroundColor(.mutedC)
-                    Text(fmt(goal.remaining, currency: settings.currency))
-                        .font(.system(size: 20, weight: .bold, design: .rounded))
-                        .foregroundColor(.textC)
-                }
-                Spacer()
-                Text("\(goal.pendingCellCount) casillas\npor marcar")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
+    // MARK: Cabecera (fondo crema)
+
+    private func header(_ goal: Goal) -> some View {
+        let total = goal.activeCellIndices.count
+        let done = max(0, total - goal.pendingCellCount)
+        return VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("\(fmt(goal.saved, currency: settings.currency)) de \(fmt(goal.target, currency: settings.currency))")
+                    .font(.system(size: 16, design: .rounded))
                     .foregroundColor(.mutedC)
-                    .multilineTextAlignment(.trailing)
+                if let motivation = goal.motivation?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !motivation.isEmpty {
+                    Text("“\(motivation)”")
+                        .font(.system(size: 14, design: .rounded))
+                        .foregroundColor(.mutedC)
+                        .lineLimit(2)
+                }
+            }
+            HStack(spacing: 18) {
+                Button { showingAppearanceEditor = true } label: {
+                    GoalThumbnail(goal: goal, size: 104)
+                        .clipShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Personalizar portada")
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("\(Int((goal.progress * 100).rounded())) %")
+                        .font(.system(size: 44, weight: .bold, design: .rounded))
+                        .foregroundColor(.textC)
+                        .contentTransition(.numericText())
+                    Text(goal.remaining > 0 ? "Faltan \(fmt(goal.remaining, currency: settings.currency))" : "¡Meta cumplida!")
+                        .font(.system(size: 16, weight: .semibold, design: .rounded))
+                        .foregroundColor(.accentStrong)
+                    Text("\(done)/\(total) casillas")
+                        .font(.system(size: 13, design: .rounded))
+                        .foregroundColor(.mutedC)
+                }
             }
         }
-        .padding(20).background(Color.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 18))
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.borderC))
+    }
+
+    // MARK: Hoja de color tinta
+
+    private func inkSheet(_ goal: Goal) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Capsule()
+                .fill(Color.mutedC2)
+                .frame(width: 40, height: 4)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 10)
+
+            DetailTabBar(selection: $tab)
+
+            Group {
+                switch tab {
+                case .cells:
+                    cellsTab(goal)
+                case .progress:
+                    VStack(spacing: 16) {
+                        GoalMilestonesCard(goal: goal)
+                        GoalProgressChart(goal: goal)
+                        SavingsCalendarView(goal: goal)
+                    }
+                case .plan:
+                    VStack(spacing: 16) {
+                        GoalDeadlinePaceCard(goal: goal) {
+                            showingDeadlineEditor = true
+                        }
+                        SavingsSimulatorCard(goal: goal)
+                        RecurringDepositsSection(goal: goal)
+                            .padding(16)
+                            .background(Color.surface)
+                            .clipShape(RoundedRectangle(cornerRadius: 22))
+                    }
+                case .history:
+                    historyCard(goal)
+                }
+            }
+            .padding(.horizontal, 16)
+        }
+        .padding(.bottom, 130)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            UnevenRoundedRectangle(topLeadingRadius: 30, topTrailingRadius: 30)
+                .fill(Color.inkC)
+        )
+        .inkSurface()
+    }
+
+    private func cellsTab(_ goal: Goal) -> some View {
+        let total = goal.activeCellIndices.count
+        let done = max(0, total - goal.pendingCellCount)
+        return VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                QuickDepositRow(goal: goal)
+                Button { showingDeposit = true } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "square.and.pencil")
+                        Text("Depósito manual")
+                    }
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .foregroundColor(.textC)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .overlay(Capsule().stroke(Color.borderC, lineWidth: 1.5))
+                }
+                .buttonStyle(.plain)
+                Text("Se suma a tu progreso sin marcar una casilla.")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundColor(.mutedC)
+            }
+            .padding(18)
+            .background(Color.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 22))
+
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("CASILLAS")
+                        .font(.caption.weight(.bold))
+                        .tracking(1.2)
+                        .foregroundColor(.mutedC)
+                    Spacer()
+                    Text("\(done)/\(total)")
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .foregroundColor(.textC)
+                }
+                Text("Toca una casilla para marcarla o desmarcarla.")
+                    .font(.system(size: 13, design: .rounded))
+                    .foregroundColor(.mutedC)
+
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: 4), spacing: 9) {
+                    ForEach(visibleCellIndices(for: goal), id: \.self) { index in
+                        CellView(
+                            amount: goal.amounts[index],
+                            done: goal.isCellDone(index)
+                        ) {
+                            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                                store.toggleCell(goal, index: index)
+                            }
+                        }
+                    }
+                }
+
+                if goal.activeCellIndices.count > compactCellLimit {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.25)) {
+                            showingAllCells.toggle()
+                        }
+                    } label: {
+                        HStack(spacing: 8) {
+                            Text(cellToggleTitle(for: goal))
+                                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                            Image(systemName: showingAllCells ? "chevron.up" : "chevron.down")
+                                .font(.system(size: 12, weight: .bold))
+                        }
+                        .foregroundColor(.accentStrong)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Color.surface2)
+                        .clipShape(Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(showingAllCells ? "Mostrar menos casillas" : "Ver más casillas")
+                }
+            }
+            .padding(18)
+            .background(Color.surface)
+            .clipShape(RoundedRectangle(cornerRadius: 22))
+        }
+    }
+
+    // MARK: Botón «Marcar siguiente»
+
+    private func nextCellIndex(_ goal: Goal) -> Int? {
+        goal.activeCellIndices.first { !goal.isCellDone($0) && goal.amounts[$0] > 0.000_001 }
+    }
+
+    @ViewBuilder
+    private func markNextBar(_ goal: Goal) -> some View {
+        if let next = nextCellIndex(goal) {
+            Button {
+                withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+                    store.toggleCell(goal, index: next)
+                }
+            } label: {
+                HStack(spacing: 12) {
+                    Text("\(goal.pendingCellCount)")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Color.black.opacity(0.78))
+                        .clipShape(Circle())
+                    Text("Marcar siguiente · \(fmt(goal.amounts[next], currency: settings.currency))")
+                        .font(.system(size: 17, weight: .bold, design: .rounded))
+                        .foregroundColor(.onAccent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Spacer()
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundColor(.white)
+                        .frame(width: 40, height: 40)
+                        .background(Color.black.opacity(0.78))
+                        .clipShape(Circle())
+                }
+                .padding(7)
+                .background(Color.accentC)
+                .clipShape(Capsule())
+                .shadow(color: .black.opacity(0.25), radius: 14, y: 6)
+            }
+            .buttonStyle(.plain)
+            .padding(.horizontal, 18)
+            .padding(.bottom, 10)
+            .accessibilityLabel("Marcar la siguiente casilla de \(fmt(goal.amounts[next], currency: settings.currency))")
+        }
     }
 
     private func visibleCellIndices(for goal: Goal) -> [Int] {
@@ -1480,63 +1743,149 @@ struct GoalDetailView: View {
     }
 
     private func cellToggleTitle(for goal: Goal) -> String {
-        guard !showingAllCells else { return "Mostrar solo 4 filas" }
+        guard !showingAllCells else { return "Mostrar menos" }
         let remainingCells = goal.activeCellIndices.count - compactCellLimit
         return "Ver \(remainingCells) casilla\(remainingCells == 1 ? "" : "s") más"
     }
 
-    private func historyList(_ goal: Goal) -> some View {
-        VStack(spacing: 8) {
+    // MARK: Historial agrupado por día
+
+    private struct DayGroup: Identifiable {
+        let day: Date
+        let deposits: [Deposit]
+        var id: Date { day }
+        var total: Double { deposits.reduce(0) { $0 + $1.amount } }
+    }
+
+    private func dayGroups(_ goal: Goal) -> [DayGroup] {
+        let calendar = Calendar.current
+        let grouped = Dictionary(grouping: goal.deposits) { calendar.startOfDay(for: $0.date) }
+        return grouped
+            .map { DayGroup(day: $0.key, deposits: $0.value.sorted { $0.date > $1.date }) }
+            .sorted { $0.day > $1.day }
+    }
+
+    private func dayTitle(_ day: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(day) { return "Hoy" }
+        if calendar.isDateInYesterday(day) { return "Ayer" }
+        return dayHeaderFormatter.string(from: day)
+    }
+
+    private func historyCard(_ goal: Goal) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("HISTORIAL DE DEPÓSITOS")
+                .font(.caption.weight(.bold))
+                .tracking(1.2)
+                .foregroundColor(.mutedC)
+
             if goal.deposits.isEmpty {
                 Text("Todavía no hay movimientos registrados.")
-                    .font(.footnote).foregroundColor(.mutedC2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .font(.footnote).foregroundColor(.mutedC)
             } else {
-                ForEach(goal.deposits.sorted { $0.date > $1.date }) { deposit in
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("+\(fmt(deposit.amount, currency: settings.currency))").font(.system(size: 14, weight: .semibold, design: .rounded)).foregroundColor(.accentStrong)
-                            Text(historyDescription(for: deposit))
-                                .font(.caption).foregroundColor(.mutedC)
-                            Text(dateFormatter.string(from: deposit.date)).font(.caption2).foregroundColor(.mutedC2)
+                ForEach(dayGroups(goal)) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(dayTitle(group.day))
+                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .foregroundColor(.mutedC)
+                            Spacer()
+                            Text("+\(fmt(group.total, currency: settings.currency))")
+                                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                                .foregroundColor(.mutedC)
                         }
-                        Spacer()
-                        HStack(spacing: 12) {
-                            if deposit.type == .manual {
-                                Button { editingDeposit = deposit } label: {
-                                    Image(systemName: "pencil").foregroundColor(.accentStrong)
-                                }
-                                .accessibilityLabel("Editar depósito")
-                            }
-                            Button {
-                                if deposit.type == .manual {
-                                    store.deleteManualDeposit(goal, deposit: deposit)
-                                } else {
-                                    store.deleteDeposit(goal, deposit: deposit)
-                                }
-                            } label: {
-                                Image(systemName: "xmark").foregroundColor(.dangerC)
-                            }
-                            .accessibilityLabel("Eliminar movimiento")
+                        .padding(.top, 4)
+                        ForEach(group.deposits) { deposit in
+                            depositRow(goal, deposit)
                         }
                     }
-                    .padding(14).background(Color.surface)
-                    .clipShape(RoundedRectangle(cornerRadius: 13))
-                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(Color.borderC))
                 }
+                Text("Mantén presionado un movimiento para editarlo o borrarlo.")
+                    .font(.system(size: 12, design: .rounded))
+                    .foregroundColor(.mutedC2)
+            }
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 22))
+    }
+
+    private func depositRow(_ goal: Goal, _ deposit: Deposit) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: depositSymbol(deposit))
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(.accentC)
+                .frame(width: 36, height: 36)
+                .background(Color.chipC)
+                .clipShape(Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(depositTitle(deposit))
+                    .font(.system(size: 16, design: .rounded))
+                    .foregroundColor(.textC)
+                    .lineLimit(1)
+                if let subtitle = depositSubtitle(deposit) {
+                    Text(subtitle)
+                        .font(.system(size: 13, design: .rounded))
+                        .foregroundColor(.mutedC)
+                        .lineLimit(1)
+                }
+            }
+            Spacer()
+            Text("+\(fmt(deposit.amount, currency: settings.currency))")
+                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .foregroundColor(.textC)
+        }
+        .padding(.vertical, 6)
+        .contentShape(Rectangle())
+        .contextMenu {
+            if deposit.type == .manual {
+                Button { editingDeposit = deposit } label: {
+                    Label("Editar", systemImage: "pencil")
+                }
+            }
+            Button(role: .destructive) {
+                if deposit.type == .manual {
+                    store.deleteManualDeposit(goal, deposit: deposit)
+                } else {
+                    store.deleteDeposit(goal, deposit: deposit)
+                }
+            } label: {
+                Label("Eliminar", systemImage: "trash")
             }
         }
     }
 
-    private func historyDescription(for deposit: Deposit) -> String {
+    private func depositSymbol(_ deposit: Deposit) -> String {
+        switch deposit.type {
+        case .cell: return "checkmark.circle.fill"
+        case .recurring: return "repeat"
+        case .manual: return deposit.note == "Depósito rápido" ? "bolt.fill" : "square.and.pencil"
+        }
+    }
+
+    private func depositTitle(_ deposit: Deposit) -> String {
+        switch deposit.type {
+        case .cell:
+            if let idx = deposit.idx { return "Casilla \(idx + 1)" }
+            return "Casilla marcada"
+        case .manual:
+            let note = deposit.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return note.isEmpty ? "Depósito manual" : note
+        case .recurring:
+            return "Depósito programado"
+        }
+    }
+
+    private func depositSubtitle(_ deposit: Deposit) -> String? {
         switch deposit.type {
         case .cell:
             return "Casilla marcada"
         case .manual:
-            return deposit.note?.isEmpty == false ? deposit.note! : "Depósito manual"
+            return nil
         case .recurring:
             let note = deposit.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            return note.isEmpty ? "Depósito programado" : "Programado · \(note)"
+            return note.isEmpty ? nil : note
         }
     }
 
@@ -1549,35 +1898,76 @@ struct GoalDetailView: View {
     }
 }
 
+let dayHeaderFormatter: DateFormatter = {
+    let formatter = DateFormatter()
+    formatter.dateFormat = "d MMM yyyy"
+    formatter.locale = Locale(identifier: "es_EC")
+    return formatter
+}()
+
+/// Pestañas subrayadas de la hoja del detalle (Casillas, Avance, Plan, Historial).
+struct DetailTabBar: View {
+    @Binding var selection: GoalDetailTab
+    @Namespace private var underline
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(GoalDetailTab.allCases) { tab in
+                Button {
+                    withAnimation(.snappy(duration: 0.25)) { selection = tab }
+                } label: {
+                    VStack(spacing: 9) {
+                        Text(tab.rawValue)
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundColor(selection == tab ? .textC : .mutedC)
+                        ZStack {
+                            Rectangle().fill(Color.clear).frame(height: 3)
+                            if selection == tab {
+                                Capsule()
+                                    .fill(Color.accentC)
+                                    .frame(height: 3)
+                                    .matchedGeometryEffect(id: "underline", in: underline)
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selection == tab ? .isSelected : [])
+            }
+        }
+        .padding(.horizontal, 8)
+    }
+}
+
 struct CellView: View {
     @EnvironmentObject private var settings: AppSettings
     let amount: Double
     let done: Bool
-    var tint: Color = .accentC
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 13)
-                    .fill(done ? tint.opacity(0.16) : Color.surface)
-                    .overlay(RoundedRectangle(cornerRadius: 13).stroke(done ? tint.opacity(0.4) : Color.borderC))
-                Text(fmt(amount, currency: settings.currency))
-                    .font(.system(size: 14, weight: .semibold, design: .rounded))
-                    .foregroundColor(done ? .mutedC2 : .textC)
-                    .strikethrough(done, color: .mutedC.opacity(0.5))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 1) {
                 if done {
-                    ZStack {
-                        Circle().fill(tint).frame(width: 15, height: 15)
-                        Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)).foregroundColor(Color(hex: "15170F"))
-                    }
-                    .padding(5).transition(.scale.combined(with: .opacity))
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 9, weight: .bold))
+                        .transition(.scale.combined(with: .opacity))
                 }
+                Text(fmt(amount, currency: settings.currency))
+                    .font(.system(size: 15, weight: .semibold, design: .rounded))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
             }
-            .aspectRatio(1, contentMode: .fit)
+            .foregroundColor(done ? .onAccent : .textC)
+            .frame(maxWidth: .infinity)
+            .frame(height: 54)
+            .background(done ? Color.accentC : Color.surface2)
+            .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("\(fmt(amount, currency: settings.currency)), \(done ? "marcada" : "sin marcar")")
     }
 }
 

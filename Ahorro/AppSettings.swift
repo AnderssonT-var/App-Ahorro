@@ -116,6 +116,18 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
     }
 
+    /// Tema de color (Clásico por defecto), igual que en Ahorro para Android.
+    @Published var theme: AppTheme {
+        didSet {
+            defaults.set(theme.rawValue, forKey: AppTheme.storageKey)
+            publishThemeToWidget()
+        }
+    }
+
+    /// Ajustes se presenta por encima de toda la app para que cambiar de tema
+    /// no cierre la hoja.
+    @Published var isSettingsPresented = false
+
     /// Se conserva para una futura versión con CloudKit, pero esta compilación
     /// local la mantiene desactivada para que pueda instalarse con Personal Team.
     @Published var iCloudEnabled: Bool {
@@ -154,6 +166,7 @@ final class AppSettings: ObservableObject {
     private enum WidgetData {
         static let appGroup = "group.com.personal.Ahorro"
         static let currencyCodeKey = "widget.currencyCode"
+        static let themeKey = "widget.theme"
         static let kind = "AhorroWidget"
     }
 
@@ -165,7 +178,8 @@ final class AppSettings: ObservableObject {
         let storedICloudEnabled = defaults.object(forKey: Keys.iCloudEnabled) as? Bool ?? false
         self.defaults = defaults
         self.currency = AppCurrency(rawValue: defaults.string(forKey: Keys.currency) ?? "") ?? .usd
-        self.appearance = AppAppearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .dark
+        self.appearance = AppAppearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .light
+        self.theme = AppTheme(rawValue: defaults.integer(forKey: AppTheme.storageKey)) ?? .classic
         self.iCloudEnabled = Self.iCloudSyncAvailable && storedICloudEnabled
         self.remindersEnabled = defaults.object(forKey: Keys.remindersEnabled) as? Bool ?? false
         self.faceIDEnabled = storedFaceIDEnabled
@@ -469,6 +483,12 @@ final class AppSettings: ObservableObject {
     private func publishCurrencyToWidget() {
         let appGroupDefaults = UserDefaults(suiteName: WidgetData.appGroup)
         appGroupDefaults?.set(currency.currencyCode, forKey: WidgetData.currencyCodeKey)
+        WidgetCenter.shared.reloadTimelines(ofKind: WidgetData.kind)
+    }
+
+    private func publishThemeToWidget() {
+        let appGroupDefaults = UserDefaults(suiteName: WidgetData.appGroup)
+        appGroupDefaults?.set(theme.rawValue, forKey: WidgetData.themeKey)
         WidgetCenter.shared.reloadTimelines(ofKind: WidgetData.kind)
     }
 }

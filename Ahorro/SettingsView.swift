@@ -16,6 +16,24 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
+                    SettingsSectionTitle("TEMA")
+                    SettingsCard {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 4), spacing: 14) {
+                            ForEach(AppTheme.allCases) { theme in
+                                ThemeTile(theme: theme, selected: theme == settings.theme) {
+                                    settings.theme = theme
+                                }
+                            }
+                        }
+                        Picker("Apariencia", selection: $settings.appearance) {
+                            ForEach(AppAppearance.allCases) { appearance in
+                                Text(appearance.title).tag(appearance)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                        .padding(.top, 4)
+                    }
+
                     SettingsSectionTitle("SINCRONIZACIÓN")
                     SettingsCard {
                         SettingsRowLabel(
@@ -36,7 +54,7 @@ struct SettingsView: View {
                         Toggle(isOn: faceIDBinding) {
                             SettingsRowLabel(
                                 symbol: "faceid",
-                                tint: .accentC,
+                                tint: .accentStrong,
                                 title: settings.biometricDisplayName,
                                 detail: "Pedirlo al abrir o volver a la app"
                             )
@@ -49,7 +67,7 @@ struct SettingsView: View {
                         Toggle(isOn: remindersBinding) {
                             SettingsRowLabel(
                                 symbol: "bell.fill",
-                                tint: .accentC,
+                                tint: .accentStrong,
                                 title: "Recordatorios",
                                 detail: "Un recordatorio inteligente a las 19:00"
                             )
@@ -62,24 +80,13 @@ struct SettingsView: View {
                         NavigationLink { CurrencyPickerView() } label: {
                             SettingsActionRow(
                                 symbol: settings.currency.sfSymbol,
-                                tint: .accentC,
+                                tint: .accentStrong,
                                 title: "Moneda predeterminada",
                                 value: settings.currency.title
                             )
                         }
                         .buttonStyle(.plain)
 
-                        SettingsDivider()
-
-                        NavigationLink { AppearancePickerView() } label: {
-                            SettingsActionRow(
-                                symbol: settings.appearance.sfSymbol,
-                                tint: .accentC,
-                                title: "Apariencia",
-                                value: settings.appearance.title
-                            )
-                        }
-                        .buttonStyle(.plain)
                     }
 
                     SettingsSectionTitle("REPORTE")
@@ -87,7 +94,7 @@ struct SettingsView: View {
                         Button(action: exportPDF) {
                             SettingsActionRow(
                                 symbol: "doc.richtext.fill",
-                                tint: .accentC,
+                                tint: .accentStrong,
                                 title: "Exportar en PDF",
                                 value: "Reporte de ahorros"
                             )
@@ -99,7 +106,7 @@ struct SettingsView: View {
                     SettingsCard(spacing: 0) {
                         SettingsActionRow(
                             symbol: "info.circle.fill",
-                            tint: .accentC,
+                            tint: .accentStrong,
                             title: "Versión",
                             value: appVersion,
                             showsChevron: false
@@ -109,7 +116,7 @@ struct SettingsView: View {
 
                         SettingsActionRow(
                             symbol: "person.crop.circle.fill",
-                            tint: .accentC,
+                            tint: .accentStrong,
                             title: "Creado por",
                             value: "A.T.",
                             showsChevron: false

@@ -74,7 +74,7 @@ struct GoalMilestonesCard: View {
                 Spacer()
                 Text("\(milestones.filter { goal.saved >= $0.amount }.count)/\(milestones.count)")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
-                    .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                    .foregroundColor(Color.accentStrong)
             }
 
             ForEach(milestones) { milestone in
@@ -82,9 +82,9 @@ struct GoalMilestonesCard: View {
                 HStack(spacing: 11) {
                     Image(systemName: completed ? "checkmark.circle.fill" : milestone.iconName)
                         .font(.system(size: 15, weight: .semibold))
-                        .foregroundColor(completed ? goal.resolvedGoalTheme.deepTint : .mutedC)
+                        .foregroundColor(completed ? Color.accentStrong : .mutedC)
                         .frame(width: 30, height: 30)
-                        .background((completed ? goal.resolvedGoalTheme.tint : Color.surface2).opacity(completed ? 0.18 : 1))
+                        .background((completed ? Color.accentC : Color.surface2).opacity(completed ? 0.18 : 1))
                         .clipShape(Circle())
 
                     VStack(alignment: .leading, spacing: 2) {
@@ -93,7 +93,7 @@ struct GoalMilestonesCard: View {
                             .foregroundColor(completed ? .textC : .mutedC)
                         Text(completed ? "¡Alcanzado!" : "Al llegar a \(fmt(milestone.amount, currency: settings.currency))")
                             .font(.caption)
-                            .foregroundColor(completed ? goal.resolvedGoalTheme.deepTint : .mutedC2)
+                            .foregroundColor(completed ? Color.accentStrong : .mutedC2)
                     }
                     Spacer()
                 }
@@ -129,10 +129,10 @@ struct QuickDepositRow: View {
                     } label: {
                         Text("+\(fmt(value, currency: settings.currency))")
                             .font(.system(size: 14, weight: .bold, design: .rounded))
-                            .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                            .foregroundColor(Color.accentStrong)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 12)
-                            .background(goal.resolvedGoalTheme.tint.opacity(0.14))
+                            .background(Color.accentC.opacity(0.14))
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                     .buttonStyle(.plain)
@@ -169,7 +169,7 @@ struct SavingsSimulatorCard: View {
             if goal.remaining <= 0 {
                 Label("Esta meta ya está completada.", systemImage: "checkmark.circle.fill")
                     .font(.footnote)
-                    .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                    .foregroundColor(Color.accentStrong)
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text("Si ahorro")
@@ -197,14 +197,14 @@ struct SavingsSimulatorCard: View {
                             .foregroundColor(.mutedC)
                         Text(GoalEnhancementFormat.shortDateFormatter.string(from: finishDate))
                             .font(.system(size: 18, weight: .bold, design: .rounded))
-                            .foregroundColor(goal.resolvedGoalTheme.deepTint)
+                            .foregroundColor(Color.accentStrong)
                         Text("en \(weeks) semana\(weeks == 1 ? "" : "s") · \(fmt(weeklyAmount, currency: settings.currency)) por semana")
                             .font(.caption)
                             .foregroundColor(.mutedC2)
                     }
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(goal.resolvedGoalTheme.tint.opacity(0.11))
+                    .background(Color.accentC.opacity(0.11))
                     .clipShape(RoundedRectangle(cornerRadius: 13))
                 } else {
                     Text("Ingresa un monto semanal válido para calcular una fecha.")

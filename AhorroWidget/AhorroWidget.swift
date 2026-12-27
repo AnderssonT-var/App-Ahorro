@@ -292,13 +292,32 @@ struct AhorroWidget: Widget {
     }
 }
 
+/// Colores del tema elegido en la app (Clásico por defecto): fondo en el color
+/// fuerte del tema, como el contador del inicio.
 private enum WidgetColors {
-    static let background = Color(widgetHex: "131313")
-    static let text = Color(widgetHex: "EDEDEA")
-    static let muted = Color(widgetHex: "98978F")
-    static let accent = Color(widgetHex: "9CA890")
-    static let accentStrong = Color(widgetHex: "B7C2AC")
-    static let buttonText = Color(widgetHex: "15170F")
+    /// ink, main, onDark de cada tema, en el mismo orden que `AppTheme`.
+    private static let themes: [(ink: String, main: String, onDark: String)] = [
+        ("2D4263", "C84B31", "F0A08C"), // Clásico
+        ("0A3546", "2389AB", "8FD0E6"), // Cielo
+        ("232F4E", "52689A", "AEBEE8"), // Azul
+        ("342347", "7A57A8", "CDB2EC"), // Lavanda
+        ("2B3427", "6F7D64", "C3D1B6"), // Salvia
+        ("461F0E", "C2440C", "F6AE8E"), // Durazno
+        ("46202C", "B0475F", "EEA9B8"), // Rosa
+        ("202226", "5A606A", "C4C8CE"), // Grafito
+    ]
+
+    private static var current: (ink: String, main: String, onDark: String) {
+        let index = UserDefaults(suiteName: WidgetSharedData.appGroup)?.integer(forKey: "widget.theme") ?? 0
+        return themes.indices.contains(index) ? themes[index] : themes[0]
+    }
+
+    static var background: Color { Color(widgetHex: current.ink) }
+    static let text = Color(widgetHex: "F5F3EF")
+    static var muted: Color { Color(widgetHex: "F5F3EF").opacity(0.68) }
+    static var accent: Color { Color(widgetHex: current.main) }
+    static var accentStrong: Color { Color(widgetHex: current.onDark) }
+    static let buttonText = Color.white
 }
 
 private extension Color {
