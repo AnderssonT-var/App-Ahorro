@@ -493,9 +493,12 @@ final class Store: ObservableObject {
         coverImageFileName: String? = nil,
         motivation: String? = nil,
         recurringDeposits: [RecurringDeposit] = [],
-        category: GoalCategory = .other
+        category: GoalCategory = .other,
+        customAmounts: [Double]? = nil,
+        initialSaved: Double = 0
     ) -> Goal {
-        let amounts = style == .sequential ? TableGenerator.sequential(target: target) : TableGenerator.pattern(target: target, count: count)
+        let amounts = customAmounts
+            ?? (style == .sequential ? TableGenerator.sequential(target: target) : TableGenerator.pattern(target: target, count: count))
         let goal = Goal(
             name: name.isEmpty ? "Meta de ahorro" : name,
             target: amounts.reduce(0, +),
@@ -509,7 +512,13 @@ final class Store: ObservableObject {
             recurringDeposits: recurringDeposits,
             category: category.rawValue
         )
-        goals.insert(goal, at: 0)
+        var newGoal = goal
+        if initialSaved > 0 {
+            newGoal.deposits.append(
+                Deposit(type: .manual, idx: nil, amount: initialSaved, note: "Ya ahorrado", date: Date())
+            )
+        }
+        goals.insert(newGoal, at: 0)
         processDueRecurringDeposits()
         return goal
     }
@@ -611,6 +620,21 @@ final class Store: ObservableObject {
                 Deposit(type: .withdrawal, idx: nil, amount: -amount, note: normalizedNote(note), date: Date())
             )
         }
+    }
+
+    /// Trae metas de una copia: reemplaza las que ya existen (mismo id) y
+    /// agrega las demás. Devuelve cuántas metas se recuperaron.
+    @discardableResult
+    func restore(_ incoming: [Goal]) -> Int {
+        for var goal in incoming {
+            goal.updatedAt = Date()
+            if let index = goals.firstIndex(where: { $0.id == goal.id }) {
+                goals[index] = goal
+            } else {
+                goals.append(goal)
+            }
+        }
+        return incoming.count
     }
 
     func setArchived(_ goal: Goal, _ archived: Bool) {
@@ -1011,12 +1035,16 @@ enum AhorroWidgetData {
 struct AhorroApp: App {
     @StateObject private var store = Store()
     @StateObject private var settings = AppSettings.shared
+    @StateObject private var pro = ProStore()
+    @StateObject private var shared = SharedGoalsStore()
 
     var body: some Scene {
         WindowGroup {
             AppSecurityRoot()
                 .environmentObject(store)
                 .environmentObject(settings)
+                .environmentObject(pro)
+                .environmentObject(shared)
                 .preferredColorScheme(settings.appearance.colorScheme)
         }
     }
@@ -1160,11 +1188,14 @@ private struct FaceIDLockView: View {
 
 enum HomeRoute: Hashable {
     case badges
+    case pro
+    case sharedGoal(String)
 }
 
 struct ContentView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var settings: AppSettings
+    @EnvironmentObject private var shared: SharedGoalsStore
     @State private var categoryFilter: GoalCategory?
     @State private var showingArchived = false
 
@@ -1212,6 +1243,7 @@ struct ContentView: View {
                                 .buttonStyle(.plain)
                         }
                     }
+                    HomeSharedSection()
                     if !archivedGoals.isEmpty {
                         Button {
                             withAnimation(.snappy) { showingArchived.toggle() }
@@ -1254,15 +1286,18 @@ struct ContentView: View {
                 )
             }
             .toolbar(.hidden, for: .navigationBar)
+            .onAppear { shared.startPolling() }
             .navigationDestination(for: UUID.self) { id in
                 if let goal = store.goals.first(where: { $0.id == id }) { GoalDetailView(goalID: goal.id) }
             }
             .navigationDestination(for: HomeRoute.self) { route in
                 switch route {
                 case .badges: BadgesView()
+                case .pro: ProView()
+                case .sharedGoal(let id): SharedGoalDetailView(goalID: id)
                 }
             }
-            .sheet(isPresented: $settings.isNewGoalPresented) { NewGoalSheet() }
+            .sheet(isPresented: $settings.isNewGoalPresented) { GoalWizardView() }
         }
         .tint(.accentStrong)
     }
@@ -1362,6 +1397,8 @@ struct HomeBottomBar: View {
             item("house.fill", "Inicio", selected: true) { }
             item("plus", "Nueva", action: onNew)
             NavigationLink(value: HomeRoute.badges) { label("medal", "Logros", selected: false) }
+                .buttonStyle(.plain)
+            NavigationLink(value: HomeRoute.pro) { label("star", "Pro", selected: false) }
                 .buttonStyle(.plain)
             item("gearshape", "Ajustes", action: onSettings)
         }

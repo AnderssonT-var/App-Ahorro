@@ -102,6 +102,10 @@ struct SettingsView: View {
                         .buttonStyle(.plain)
                     }
 
+                    BackupSection()
+
+                    SharedSettingsSection()
+
                     SettingsSectionTitle("INFORMACIÓN")
                     SettingsCard(spacing: 0) {
                         SettingsActionRow(

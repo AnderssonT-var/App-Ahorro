@@ -134,6 +134,11 @@ final class AppSettings: ObservableObject {
         didSet { defaults.set(hasSeenOnboarding, forKey: "settings.hasSeenOnboarding") }
     }
 
+    /// Nombre con el que este teléfono aparece en las metas compartidas.
+    @Published var sharedName: String {
+        didSet { defaults.set(sharedName, forKey: "settings.sharedName") }
+    }
+
     /// Se activa al crear o unirse a una meta compartida (logro «En equipo»).
     @Published var hasJoinedSharedGoal: Bool {
         didSet { defaults.set(hasJoinedSharedGoal, forKey: "settings.hasJoinedSharedGoal") }
@@ -193,6 +198,7 @@ final class AppSettings: ObservableObject {
         self.theme = AppTheme(rawValue: defaults.integer(forKey: AppTheme.storageKey)) ?? .classic
         self.hasSeenOnboarding = defaults.bool(forKey: "settings.hasSeenOnboarding")
         self.hasJoinedSharedGoal = defaults.bool(forKey: "settings.hasJoinedSharedGoal")
+        self.sharedName = defaults.string(forKey: "settings.sharedName") ?? ""
         self.iCloudEnabled = Self.iCloudSyncAvailable && storedICloudEnabled
         self.remindersEnabled = defaults.object(forKey: Keys.remindersEnabled) as? Bool ?? false
         self.faceIDEnabled = storedFaceIDEnabled
