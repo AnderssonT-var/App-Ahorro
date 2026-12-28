@@ -121,6 +121,18 @@ struct SettingsView: View {
                             value: "A.T.",
                             showsChevron: false
                         )
+
+                        SettingsDivider()
+
+                        NavigationLink { AboutView() } label: {
+                            SettingsActionRow(
+                                symbol: "sparkles",
+                                tint: .accentStrong,
+                                title: "Acerca de",
+                                value: "Tovel"
+                            )
+                        }
+                        .buttonStyle(.plain)
                     }
 
                     Text("Ahorro te ayuda a avanzar una casilla a la vez.")

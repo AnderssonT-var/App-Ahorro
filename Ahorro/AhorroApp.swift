@@ -34,6 +34,8 @@ enum DepositType: String, Codable {
     case cell
     case manual
     case recurring
+    /// Dinero que se sacó de la meta: el monto se guarda en negativo.
+    case withdrawal
 }
 
 /// La frecuencia con la que un depósito programado vuelve a generarse.
@@ -176,6 +178,10 @@ struct Goal: Identifiable, Codable, Equatable {
     /// la portada para que acompañe el avance diario.
     var motivation: String?
     var recurringDeposits: [RecurringDeposit]
+    /// Categoría para los filtros de Inicio (clave de `GoalCategory`).
+    var category: String?
+    /// Las metas archivadas salen de la lista principal sin borrarse.
+    var archived: Bool
 
     init(
         id: UUID = UUID(),
@@ -191,7 +197,9 @@ struct Goal: Identifiable, Codable, Equatable {
         themeName: String? = nil,
         coverImageFileName: String? = nil,
         motivation: String? = nil,
-        recurringDeposits: [RecurringDeposit] = []
+        recurringDeposits: [RecurringDeposit] = [],
+        category: String? = nil,
+        archived: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -207,11 +215,14 @@ struct Goal: Identifiable, Codable, Equatable {
         self.coverImageFileName = coverImageFileName
         self.motivation = motivation
         self.recurringDeposits = recurringDeposits
+        self.category = category
+        self.archived = archived
     }
 
     private enum CodingKeys: String, CodingKey {
         case id, name, target, amounts, tableStyle, deposits, createdAt, updatedAt
         case deadline, iconName, themeName, coverImageFileName, motivation, recurringDeposits
+        case category, archived
     }
 
     init(from decoder: Decoder) throws {
@@ -232,7 +243,11 @@ struct Goal: Identifiable, Codable, Equatable {
         coverImageFileName = try container.decodeIfPresent(String.self, forKey: .coverImageFileName)
         motivation = try container.decodeIfPresent(String.self, forKey: .motivation)
         recurringDeposits = try container.decodeIfPresent([RecurringDeposit].self, forKey: .recurringDeposits) ?? []
+        category = try container.decodeIfPresent(String.self, forKey: .category)
+        archived = try container.decodeIfPresent(Bool.self, forKey: .archived) ?? false
     }
+
+    var goalCategory: GoalCategory { GoalCategory(rawValue: category ?? "") ?? .other }
 
     var saved: Double { deposits.reduce(0) { $0 + $1.amount } }
     var progress: Double { target > 0 ? min(1, saved / target) : 0 }
@@ -477,7 +492,8 @@ final class Store: ObservableObject {
         themeName: String? = nil,
         coverImageFileName: String? = nil,
         motivation: String? = nil,
-        recurringDeposits: [RecurringDeposit] = []
+        recurringDeposits: [RecurringDeposit] = [],
+        category: GoalCategory = .other
     ) -> Goal {
         let amounts = style == .sequential ? TableGenerator.sequential(target: target) : TableGenerator.pattern(target: target, count: count)
         let goal = Goal(
@@ -490,7 +506,8 @@ final class Store: ObservableObject {
             themeName: themeName,
             coverImageFileName: coverImageFileName,
             motivation: normalizedNote(motivation ?? ""),
-            recurringDeposits: recurringDeposits
+            recurringDeposits: recurringDeposits,
+            category: category.rawValue
         )
         goals.insert(goal, at: 0)
         processDueRecurringDeposits()
@@ -584,6 +601,24 @@ final class Store: ObservableObject {
                 current.deposits.append(Deposit(type: .cell, idx: index, amount: current.amounts[index], date: Date()))
             }
         }
+    }
+
+    /// Registra un retiro: baja el avance pero deja las casillas marcadas.
+    func withdraw(_ goal: Goal, amount: Double, note: String) {
+        guard amount > 0, amount <= goal.saved + 0.000_001 else { return }
+        update(goal) {
+            $0.deposits.append(
+                Deposit(type: .withdrawal, idx: nil, amount: -amount, note: normalizedNote(note), date: Date())
+            )
+        }
+    }
+
+    func setArchived(_ goal: Goal, _ archived: Bool) {
+        update(goal) { $0.archived = archived }
+    }
+
+    func setCategory(_ goal: Goal, _ category: GoalCategory) {
+        update(goal) { $0.category = category.rawValue }
     }
 
     func addManualDeposit(_ goal: Goal, amount: Double, note: String, date: Date = Date()) {
@@ -993,6 +1028,7 @@ private struct AppSecurityRoot: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var settings: AppSettings
     @Environment(\.scenePhase) private var scenePhase
+    @State private var showingIntro = true
 
     var body: some View {
         ZStack {
@@ -1012,6 +1048,25 @@ private struct AppSecurityRoot: View {
         .sheet(isPresented: $settings.isSettingsPresented) {
             SettingsView()
                 .id(settings.theme)
+        }
+        .fullScreenCover(isPresented: Binding(
+            get: { !showingIntro && !settings.hasSeenOnboarding && store.goals.isEmpty },
+            set: { if !$0 { settings.hasSeenOnboarding = true } }
+        )) {
+            OnboardingView { createGoal in
+                settings.hasSeenOnboarding = true
+                if createGoal {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+                        settings.isNewGoalPresented = true
+                    }
+                }
+            }
+        }
+        .overlay {
+            if showingIntro {
+                IntroAnimationView { showingIntro = false }
+                    .transition(.opacity)
+            }
         }
         .onAppear {
             store.processDueRecurringDeposits()
@@ -1103,38 +1158,82 @@ private struct FaceIDLockView: View {
 
 // MARK: - Pantalla principal
 
+enum HomeRoute: Hashable {
+    case badges
+}
+
 struct ContentView: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var settings: AppSettings
-    @State private var showingNewGoal = false
+    @State private var categoryFilter: GoalCategory?
+    @State private var showingArchived = false
 
-    private var totalSaved: Double { store.goals.reduce(0) { $0 + $1.saved } }
-    private var totalTarget: Double { store.goals.reduce(0) { $0 + $1.target } }
+    private var activeGoals: [Goal] { store.goals.filter { !$0.archived } }
+    private var archivedGoals: [Goal] { store.goals.filter(\.archived) }
+    private var totalSaved: Double { activeGoals.reduce(0) { $0 + $1.saved } }
+    private var totalTarget: Double { activeGoals.reduce(0) { $0 + $1.target } }
+    private var categories: [GoalCategory] {
+        let used = Set(activeGoals.map(\.goalCategory))
+        return GoalCategory.allCases.filter { used.contains($0) }
+    }
+    private var visibleGoals: [Goal] {
+        guard let categoryFilter else { return activeGoals }
+        return activeGoals.filter { $0.goalCategory == categoryFilter }
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     header
-                    LiveCounterCard(saved: totalSaved, target: totalTarget, goalCount: store.goals.count)
-                    newGoalButton
-                    if store.goals.isEmpty {
-                        emptyState
+                    if activeGoals.isEmpty {
+                        HeroEmpty()
                     } else {
+                        LiveCounterCard(saved: totalSaved, target: totalTarget, goalCount: activeGoals.count)
+                    }
+                    newGoalButton
+                    if !activeGoals.isEmpty {
                         HStack(alignment: .firstTextBaseline) {
                             Text("Mis metas")
                                 .font(.system(size: 20, weight: .bold, design: .rounded))
                                 .foregroundColor(.textC)
                             Spacer()
-                            Text("\(store.goals.count) meta\(store.goals.count == 1 ? "" : "s")")
+                            Text("\(activeGoals.count) meta\(activeGoals.count == 1 ? "" : "s")")
                                 .font(.system(size: 13, design: .rounded))
                                 .foregroundColor(.mutedC)
                         }
                         .padding(.horizontal, 4)
                         .padding(.top, 4)
-                        ForEach(store.goals) { goal in
+                        if categories.count > 1 {
+                            CategoryFilterRow(categories: categories, selection: $categoryFilter)
+                        }
+                        ForEach(visibleGoals) { goal in
                             NavigationLink(value: goal.id) { GoalCard(goal: goal) }
                                 .buttonStyle(.plain)
+                        }
+                    }
+                    if !archivedGoals.isEmpty {
+                        Button {
+                            withAnimation(.snappy) { showingArchived.toggle() }
+                        } label: {
+                            HStack {
+                                Image(systemName: "archivebox")
+                                Text("Archivadas (\(archivedGoals.count))")
+                                Spacer()
+                                Image(systemName: showingArchived ? "chevron.up" : "chevron.down")
+                                    .font(.system(size: 12, weight: .bold))
+                            }
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundColor(.mutedC)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 8)
+                        }
+                        .buttonStyle(.plain)
+                        if showingArchived {
+                            ForEach(archivedGoals) { goal in
+                                NavigationLink(value: goal.id) { GoalCard(goal: goal).opacity(0.7) }
+                                    .buttonStyle(.plain)
+                            }
                         }
                     }
                     Text("Desarrollado por A.T.")
@@ -1145,14 +1244,25 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
-                .padding(.bottom, 40)
+                .padding(.bottom, 24)
             }
             .background(Color.bg.ignoresSafeArea())
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                HomeBottomBar(
+                    onNew: { settings.isNewGoalPresented = true },
+                    onSettings: { settings.isSettingsPresented = true }
+                )
+            }
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(for: UUID.self) { id in
                 if let goal = store.goals.first(where: { $0.id == id }) { GoalDetailView(goalID: goal.id) }
             }
-            .sheet(isPresented: $showingNewGoal) { NewGoalSheet() }
+            .navigationDestination(for: HomeRoute.self) { route in
+                switch route {
+                case .badges: BadgesView()
+                }
+            }
+            .sheet(isPresented: $settings.isNewGoalPresented) { NewGoalSheet() }
         }
         .tint(.accentStrong)
     }
@@ -1183,7 +1293,7 @@ struct ContentView: View {
     }
 
     private var newGoalButton: some View {
-        Button { showingNewGoal = true } label: {
+        Button { settings.isNewGoalPresented = true } label: {
             HStack(spacing: 14) {
                 Image(systemName: "plus")
                     .font(.system(size: 18, weight: .medium))
@@ -1209,20 +1319,75 @@ struct ContentView: View {
         .buttonStyle(.plain)
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 10) {
-            Image(systemName: "square.grid.3x3.square")
-                .font(.system(size: 24)).foregroundColor(.accentStrong)
-                .frame(width: 52, height: 52).background(Color.chipC)
-                .clipShape(RoundedRectangle(cornerRadius: 16))
-            Text("Aún no tienes metas")
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
+}
+
+/// Portada de Inicio cuando todavía no hay metas.
+struct HeroEmpty: View {
+    var body: some View {
+        HStack(alignment: .center) {
+            Text("Este año voy a lograr \(Text("algo increíble").foregroundColor(.accentStrong))")
                 .foregroundColor(.textC)
-            Text("Crea tu primera tabla de ahorro y marca\ncada casilla cuando guardes ese monto.")
-                .font(.footnote).foregroundColor(.mutedC).multilineTextAlignment(.center)
+                .font(.system(size: 32, weight: .bold, design: .rounded))
+            Spacer(minLength: 8)
+            CoinStack()
+                .frame(width: 96, height: 110)
         }
+        .padding(.vertical, 18)
+    }
+}
+
+/// Pila de monedas decorativa.
+private struct CoinStack: View {
+    var body: some View {
+        VStack(spacing: -10) {
+            ForEach(0..<4, id: \.self) { index in
+                Capsule()
+                    .fill(LinearGradient(colors: [Color(hex: "F6CF5B"), Color(hex: "D99C22")],
+                                         startPoint: .top, endPoint: .bottom))
+                    .overlay(Capsule().stroke(Color(hex: "B9831C").opacity(0.5), lineWidth: 1))
+                    .frame(width: 70 + CGFloat(index) * 6, height: 22)
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Barra inferior de Inicio, en el color fuerte del tema (como en Android).
+struct HomeBottomBar: View {
+    let onNew: () -> Void
+    let onSettings: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            item("house.fill", "Inicio", selected: true) { }
+            item("plus", "Nueva", action: onNew)
+            NavigationLink(value: HomeRoute.badges) { label("medal", "Logros", selected: false) }
+                .buttonStyle(.plain)
+            item("gearshape", "Ajustes", action: onSettings)
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 4)
+        .background(Color.inkC.ignoresSafeArea(edges: .bottom))
+        .inkSurface()
+    }
+
+    private func item(_ symbol: String, _ title: String, selected: Bool = false,
+                      action: @escaping () -> Void) -> some View {
+        Button(action: action) { label(symbol, title, selected: selected) }
+            .buttonStyle(.plain)
+    }
+
+    private func label(_ symbol: String, _ title: String, selected: Bool) -> some View {
+        VStack(spacing: 4) {
+            Image(systemName: symbol)
+                .font(.system(size: 19, weight: .semibold))
+            Text(title)
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+        }
+        .foregroundColor(selected ? .accentStrong : .mutedC)
         .frame(maxWidth: .infinity)
-        .padding(.top, 36)
+        .contentShape(Rectangle())
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -1419,6 +1584,8 @@ struct GoalDetailView: View {
     @State private var showingAppearanceEditor = false
     @State private var showingTargetEditor = false
     @State private var showingMotivationEditor = false
+    @State private var showingCategory = false
+    @State private var showingWithdraw = false
     @State private var editingDeposit: Deposit?
     @State private var pdfReport: PDFReport?
     @State private var exportError: String?
@@ -1468,6 +1635,17 @@ struct GoalDetailView: View {
                             Button { showingAppearanceEditor = true } label: {
                                 Label("Personalizar meta", systemImage: "paintpalette")
                             }
+                            Button { showingCategory = true } label: {
+                                Label("Categoría", systemImage: "tag")
+                            }
+                            Button { showingWithdraw = true } label: {
+                                Label("Retirar dinero", systemImage: "arrow.down.circle")
+                            }
+                            .disabled(goal.saved <= 0)
+                            Button { store.setArchived(goal, !goal.archived) } label: {
+                                Label(goal.archived ? "Desarchivar" : "Archivar meta",
+                                      systemImage: goal.archived ? "tray.and.arrow.up" : "archivebox")
+                            }
                             Divider()
                             Button { showingResetConfirmation = true } label: {
                                 Label("Reiniciar progreso", systemImage: "arrow.counterclockwise")
@@ -1486,6 +1664,8 @@ struct GoalDetailView: View {
                 .sheet(isPresented: $showingAppearanceEditor) { GoalAppearanceEditorSheet(goal: goal) }
                 .sheet(isPresented: $showingTargetEditor) { GoalTargetEditorSheet(goal: goal) }
                 .sheet(isPresented: $showingMotivationEditor) { GoalMotivationEditorSheet(goal: goal) }
+                .sheet(isPresented: $showingCategory) { GoalCategorySheet(goal: goal) }
+                .sheet(isPresented: $showingWithdraw) { WithdrawSheet(goal: goal) }
                 .sheet(item: $editingDeposit) { deposit in
                     EditManualDepositSheet(goal: goal, deposit: deposit)
                 }
@@ -1790,7 +1970,9 @@ struct GoalDetailView: View {
                                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                                 .foregroundColor(.mutedC)
                             Spacer()
-                            Text("+\(fmt(group.total, currency: settings.currency))")
+                            Text(group.total < 0
+                                 ? "−\(fmt(-group.total, currency: settings.currency))"
+                                 : "+\(fmt(group.total, currency: settings.currency))")
                                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                                 .foregroundColor(.mutedC)
                         }
@@ -1832,7 +2014,9 @@ struct GoalDetailView: View {
                 }
             }
             Spacer()
-            Text("+\(fmt(deposit.amount, currency: settings.currency))")
+            Text(deposit.amount < 0
+                 ? "−\(fmt(-deposit.amount, currency: settings.currency))"
+                 : "+\(fmt(deposit.amount, currency: settings.currency))")
                 .font(.system(size: 16, weight: .semibold, design: .rounded))
                 .foregroundColor(.textC)
         }
@@ -1860,6 +2044,7 @@ struct GoalDetailView: View {
         switch deposit.type {
         case .cell: return "checkmark.circle.fill"
         case .recurring: return "repeat"
+        case .withdrawal: return "arrow.down.circle"
         case .manual: return deposit.note == "Depósito rápido" ? "bolt.fill" : "square.and.pencil"
         }
     }
@@ -1874,6 +2059,8 @@ struct GoalDetailView: View {
             return note.isEmpty ? "Depósito manual" : note
         case .recurring:
             return "Depósito programado"
+        case .withdrawal:
+            return "Retiro"
         }
     }
 
@@ -1883,6 +2070,9 @@ struct GoalDetailView: View {
             return "Casilla marcada"
         case .manual:
             return nil
+        case .withdrawal:
+            let note = deposit.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return note.isEmpty ? nil : note
         case .recurring:
             let note = deposit.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return note.isEmpty ? nil : note
@@ -1986,12 +2176,17 @@ struct NewGoalSheet: View {
     @State private var iconName = "target"
     @State private var themeName = GoalTheme.sage.rawValue
     @State private var motivation = ""
+    @State private var category: GoalCategory = .other
     private let counts = [16, 24, 36, 52, 100]
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Nombre de la meta") { TextField("Ej. Para mi moto", text: $name) }
+                Section("Categoría") {
+                    CategoryPicker(selection: $category)
+                        .listRowInsets(EdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12))
+                }
                 Section("Monto objetivo (\(settings.currency.currencyCode))") { TextField("1500", text: $targetText).keyboardType(.decimalPad) }
                 Section("Estilo de tabla") {
                     Picker("Estilo", selection: $style) {
@@ -2054,7 +2249,8 @@ struct NewGoalSheet: View {
                             deadline: hasDeadline ? deadline : nil,
                             iconName: iconName,
                             themeName: themeName,
-                            motivation: motivation
+                            motivation: motivation,
+                            category: category
                         )
                         dismiss()
                     }

@@ -395,6 +395,9 @@ private final class SavingsPDFCanvas {
         case .manual:
             let note = movement.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             return note.isEmpty ? "Depósito manual" : note
+        case .withdrawal:
+            let note = movement.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return note.isEmpty ? "Retiro" : "Retiro · \(note)"
         }
     }
 

@@ -127,6 +127,17 @@ final class AppSettings: ObservableObject {
     /// Ajustes se presenta por encima de toda la app para que cambiar de tema
     /// no cierre la hoja.
     @Published var isSettingsPresented = false
+    @Published var isNewGoalPresented = false
+
+    /// La bienvenida se muestra solo la primera vez.
+    @Published var hasSeenOnboarding: Bool {
+        didSet { defaults.set(hasSeenOnboarding, forKey: "settings.hasSeenOnboarding") }
+    }
+
+    /// Se activa al crear o unirse a una meta compartida (logro «En equipo»).
+    @Published var hasJoinedSharedGoal: Bool {
+        didSet { defaults.set(hasJoinedSharedGoal, forKey: "settings.hasJoinedSharedGoal") }
+    }
 
     /// Se conserva para una futura versión con CloudKit, pero esta compilación
     /// local la mantiene desactivada para que pueda instalarse con Personal Team.
@@ -180,6 +191,8 @@ final class AppSettings: ObservableObject {
         self.currency = AppCurrency(rawValue: defaults.string(forKey: Keys.currency) ?? "") ?? .usd
         self.appearance = AppAppearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .light
         self.theme = AppTheme(rawValue: defaults.integer(forKey: AppTheme.storageKey)) ?? .classic
+        self.hasSeenOnboarding = defaults.bool(forKey: "settings.hasSeenOnboarding")
+        self.hasJoinedSharedGoal = defaults.bool(forKey: "settings.hasJoinedSharedGoal")
         self.iCloudEnabled = Self.iCloudSyncAvailable && storedICloudEnabled
         self.remindersEnabled = defaults.object(forKey: Keys.remindersEnabled) as? Bool ?? false
         self.faceIDEnabled = storedFaceIDEnabled
